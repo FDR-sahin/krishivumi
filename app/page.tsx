@@ -326,7 +326,10 @@ export default function AgroErpApp() {
           emergencyContact: user.emergencyContact || '+880 1711-112233',
           joiningDate: user.lastLoginAt,
           status: user.status || 'active',
-          businessNames: ['All 5 Business Units'],
+          businessNames:
+            accessibleBusinesses.length > 0
+              ? accessibleBusinesses.map((b) => b.name)
+              : ['Assigned Business Units'],
         });
         return;
       }
@@ -356,7 +359,9 @@ export default function AgroErpApp() {
           status: matchedUser.status,
           businessNames:
             matchedUser.assignedBusinesses === 'ALL'
-              ? ['All 5 Business Units']
+              ? accessibleBusinesses.length > 0
+                ? accessibleBusinesses.map((b) => b.name)
+                : ['All Business Units']
               : businesses
                   .filter((b) => matchedUser.assignedBusinesses?.includes(b.id))
                   .map((b) => b.name),
@@ -1162,12 +1167,12 @@ export default function AgroErpApp() {
 
   // 1. Revenue Trend YTD (Smooth Area Chart - Derived purely from posted sales/income journals)
   const revenueTrendData = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthlyRev: Record<string, number> = {};
     for (const j of postedJournals) {
       if (j.transactionType === 'sale' || j.transactionType === 'income') {
-        const d = j.date ? new Date(j.date) : new Date();
-        const m = months[d.getMonth()] || 'Nov';
+        const monthNum = j.date ? Number(j.date.split('-')[1]) : new Date().getMonth() + 1;
+        const m = months[(monthNum >= 1 && monthNum <= 12 ? monthNum : 12) - 1] || 'Dec';
         monthlyRev[m] = (monthlyRev[m] || 0) + (j.amount || 0);
       }
     }
@@ -1252,13 +1257,13 @@ export default function AgroErpApp() {
 
   // 5. Orders vs Revenue (Composed Bar + Line Chart - Real monthly counts and revenue)
   const ordersVsRevenueData = useMemo(() => {
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthlyOrders: Record<string, number> = {};
     const monthlyRev: Record<string, number> = {};
 
     for (const j of postedJournals) {
-      const d = j.date ? new Date(j.date) : new Date();
-      const m = months[d.getMonth()] || 'Nov';
+      const monthNum = j.date ? Number(j.date.split('-')[1]) : new Date().getMonth() + 1;
+      const m = months[(monthNum >= 1 && monthNum <= 12 ? monthNum : 12) - 1] || 'Dec';
       monthlyOrders[m] = (monthlyOrders[m] || 0) + 1;
       if (j.transactionType === 'sale' || j.transactionType === 'income') {
         monthlyRev[m] = (monthlyRev[m] || 0) + (j.amount || 0);

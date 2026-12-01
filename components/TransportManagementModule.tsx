@@ -1796,7 +1796,10 @@ export default function TransportManagementModule({
   // Today's Income Items & Total
   const todayIncomeData = useMemo(() => {
     const jEntries = journalEntries.filter(
-      (j) => j.date === todayStr && (j.transactionType === 'sale' || j.transactionType === 'income')
+      (j) =>
+        j.date === todayStr &&
+        (j.transactionType === 'sale' || j.transactionType === 'income') &&
+        (!j.businessId || j.businessId === activeBusiness.id || j.businessId === 'ALL')
     );
     const tripsToday = allTrips.filter((t) => t.date === todayStr);
 
@@ -1838,7 +1841,12 @@ export default function TransportManagementModule({
 
     // Direct collections or settlement receipts from journal that are not already from today's trips
     for (const j of jEntries) {
-      const belongsToTodayTrip = tripsToday.some((t) => j.referenceNo?.includes(t.tripOrVehicleCode));
+      const ref = j.referenceNo || '';
+      const belongsToTodayTrip = tripsToday.some(
+        (t) =>
+          (t.tripOrVehicleCode && ref.includes(t.tripOrVehicleCode)) ||
+          (t.challanNumber && ref.includes(t.challanNumber))
+      );
       if (!belongsToTodayTrip) {
         const amt = Number(j.amount || 0);
         total += amt;
@@ -1858,7 +1866,7 @@ export default function TransportManagementModule({
     }
 
     return { total, items };
-  }, [journalEntries, allTrips, todayStr]);
+  }, [journalEntries, allTrips, todayStr, activeBusiness.id]);
 
   // Today's Expense Items & Category Breakdown
   const todayExpenseData = useMemo(() => {
@@ -1873,17 +1881,46 @@ export default function TransportManagementModule({
       (o) => (o.recordType === 'maintenance' || o.recordType === 'vehicle_maintenance') && o.date === todayStr
     );
 
-    // 4. Standalone direct expense journal entries (not trip direct outflows)
-    const jEntries = journalEntries.filter(
-      (j) => j.date === todayStr && j.transactionType === 'expense' && !j.referenceNo?.startsWith('EXP-TRP-')
-    );
+    // Build set of reference codes already accounted for via tripsToday / fuelToday / maintToday
+    // so paired double-entry journal vouchers (EXP-CHAL-..., EXP-TRP-..., FUL-..., MNT-...) are NEVER double counted.
+    const coveredExpRefs = new Set<string>();
+    for (const t of allTrips) {
+      if (t.tripOrVehicleCode) coveredExpRefs.add(`EXP-${t.tripOrVehicleCode}`);
+      if (t.challanNumber) coveredExpRefs.add(`EXP-${t.challanNumber}`);
+    }
+    for (const o of ops) {
+      if (
+        (o.recordType === 'fuel' || o.recordType === 'maintenance' || o.recordType === 'vehicle_maintenance') &&
+        o.tripOrVehicleCode
+      ) {
+        coveredExpRefs.add(o.tripOrVehicleCode);
+      }
+    }
+
+    // 4. Standalone direct expense journal entries (excluding trip outflows, fuel & maintenance logs already counted above)
+    const jEntries = journalEntries.filter((j) => {
+      if (j.date !== todayStr || j.transactionType !== 'expense') return false;
+      if (j.businessId && j.businessId !== activeBusiness.id && j.businessId !== 'ALL') return false;
+      const ref = j.referenceNo || '';
+      if (coveredExpRefs.has(ref)) return false;
+      if (ref.startsWith('EXP-TRP-') || ref.startsWith('EXP-CHAL-')) return false;
+      const cat = j.category || '';
+      if (
+        cat.startsWith('Trip Direct Outflow') ||
+        cat.startsWith('Fleet Fuel & Diesel Log') ||
+        cat.startsWith('Vehicle Repair & Maintenance')
+      ) {
+        return false;
+      }
+      return true;
+    });
 
     const items: Array<{
       id: string;
       code: string;
       title: string;
       subtitle: string;
-      category: 'diesel' | 'toll' | 'khoraki' | 'road' | 'maintenance' | 'labour' | 'other';
+      category: 'diesel' | 'toll' | 'khoraki' | 'road' | 'maintenance' | 'labour' | 'driverComm' | 'other';
       categoryLabel: string;
       amount: number;
       party?: string;
@@ -1898,6 +1935,7 @@ export default function TransportManagementModule({
       road: 0,
       maintenance: 0,
       labour: 0,
+      driverComm: 0,
       other: 0,
     };
 
@@ -1999,13 +2037,13 @@ export default function TransportManagementModule({
       const drvComm = Number(t.driverCommission || 0);
       if (drvComm > 0) {
         total += drvComm;
-        breakdown.other += drvComm;
+        breakdown.driverComm += drvComm;
         items.push({
           id: `${t.id}-drvcomm`,
           code: `${t.tripOrVehicleCode}-DCM`,
           title: `Driver Trip Commission`,
           subtitle: `Driver: ${t.driverName} • Truck: ${t.registrationNumber}`,
-          category: 'other',
+          category: 'driverComm',
           categoryLabel: 'Driver Commission',
           amount: drvComm,
           vehicle: t.registrationNumber,
@@ -2031,8 +2069,8 @@ export default function TransportManagementModule({
         });
       }
 
-      // 8. On-Route Maintenance / Repair
-      const maint = Number(t.maintenanceCost || 0);
+      // 8. On-Route Maintenance / Other Trip Cost
+      const maint = Number(t.otherCosts ?? t.maintenanceCost ?? 0);
       if (maint > 0) {
         total += maint;
         breakdown.maintenance += maint;
@@ -2141,7 +2179,7 @@ export default function TransportManagementModule({
     }
 
     return { total, items, breakdown };
-  }, [allTrips, ops, journalEntries, todayStr]);
+  }, [allTrips, ops, journalEntries, todayStr, activeBusiness.id]);
 
   // Active / Detailed Maintenance Records
   const activeMaintenanceList = useMemo(() => {
@@ -2684,6 +2722,7 @@ export default function TransportManagementModule({
           commission: editTripCommission,
           driverCommission: editTripDriverCommission,
           otherCosts: editTripOther,
+          maintenanceCost: editTripOther,
           tripExpense: totalExpense,
           customerName: editTripCustomer.trim(),
           driverName: editTripDriver.trim() || 'Unassigned',
@@ -4904,7 +4943,7 @@ export default function TransportManagementModule({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold text-xs hover:bg-purple-700 shadow-2xs cursor-pointer"
                 >
                   <Building2 className="h-3.5 w-3.5" />
-                  <span>View Garments Fleet (5)</span>
+                  <span>View Garments Fleet ({garmentsDedicatedTrucks.length})</span>
                 </button>
                 <button
                   type="button"
@@ -4915,7 +4954,7 @@ export default function TransportManagementModule({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 text-white font-bold text-xs hover:bg-sky-700 shadow-2xs cursor-pointer"
                 >
                   <Navigation className="h-3.5 w-3.5" />
-                  <span>View Open Fleet (2)</span>
+                  <span>View Open Fleet ({Math.max(0, allVehicles.length - garmentsDedicatedTrucks.length)})</span>
                 </button>
               </div>
             </div>
@@ -4977,12 +5016,24 @@ export default function TransportManagementModule({
                   </span>
                 </div>
                 <div className="p-3 rounded-lg bg-white/90 dark:bg-slate-900/80 border border-sky-100 dark:border-sky-900/40 space-y-1.5 text-xs">
-                  <div className="font-semibold text-slate-800 dark:text-slate-200">
-                    2 Trucks ready for ad-hoc open market freight & return cargo trips.
-                  </div>
-                  <div className="text-[11px] text-slate-500 font-mono">
-                    DHAKA-METRO-TA-16-7788 (14T Open) • DHAKA-METRO-TA-17-8899 (22T Trailer)
-                  </div>
+                  {(() => {
+                    const openTrucks = allVehicles.filter((v) => !getTruckAssignedGarments(v.registrationNumber));
+                    return (
+                      <>
+                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                          {openTrucks.length} {openTrucks.length === 1 ? 'Truck' : 'Trucks'} ready for ad-hoc open market freight &amp; return cargo trips.
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-mono truncate">
+                          {openTrucks.length > 0
+                            ? openTrucks
+                                .slice(0, 3)
+                                .map((v) => `${v.registrationNumber}${v.capacityTons ? ` (${v.capacityTons}T)` : ''}`)
+                                .join(' • ')
+                            : 'No unassigned trucks — all vehicles assigned to corporate contracts'}
+                        </div>
+                      </>
+                    );
+                  })()}
                   <button
                     type="button"
                     onClick={() => {
@@ -5004,7 +5055,7 @@ export default function TransportManagementModule({
               <div className="flex items-center gap-2">
                 <Navigation className="h-4 w-4 text-emerald-600" />
                 <h2 className="text-sm font-bold text-slate-900 dark:text-white">
-                  'Running Trucks — Currently On Trip (4 Units)'
+                  Running Trucks — Currently On Trip ({runningTrips.length} {runningTrips.length === 1 ? 'Unit' : 'Units'})
                 </h2>
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               </div>
@@ -5558,7 +5609,7 @@ export default function TransportManagementModule({
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                5 of your 7 fleet trucks are dedicated to corporate garment factories. Click "+ Start Trip" to send any truck on a trip in seconds.
+                {garmentsDedicatedTrucks.length} of your {allVehicles.length} fleet trucks are dedicated to corporate garment factories. Click "+ Start Trip" to send any truck on a trip in seconds.
               </p>
             </div>
 
@@ -5591,7 +5642,7 @@ export default function TransportManagementModule({
                 <span>How Garments Fleet & Trips Work:</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
-                1. <strong>Dedicated Fleet:</strong> 5 of your 7 trucks are assigned to garment factories.<br />
+                1. <strong>Dedicated Fleet:</strong> {garmentsDedicatedTrucks.length} of your {allVehicles.length} trucks are assigned to garment factories.<br />
                 2. <strong>Billing:</strong> Factories pay either <strong>Per-Trip</strong> (e.g. ৳14,500/trip on delivery) or <strong>Monthly Fixed</strong> (e.g. ৳220,000/month flat rent).<br />
                 3. <strong>Start Trip:</strong> Whenever a truck leaves the factory with goods, click <strong>+ Start Trip</strong>. Driver, loading address, and agreed fare are pre-filled in 5 seconds!
               </p>
@@ -5617,7 +5668,7 @@ export default function TransportManagementModule({
                 {garmentsDedicatedTrucks.length}{' '}
                 <span className="text-xs font-normal text-slate-400">/ {allVehicles.length} Trucks</span>
               </div>
-              <div className="text-[10px] text-purple-600 font-bold">5 Trucks Allocated to Garments</div>
+              <div className="text-[10px] text-purple-600 font-bold">{garmentsDedicatedTrucks.length} Trucks Allocated to Garments</div>
             </div>
 
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1">
@@ -6384,7 +6435,7 @@ export default function TransportManagementModule({
                 <span>Trip Management & Orders ({allTrips.length})</span>
               </h2>
               <p className="text-xs text-slate-500">
-                'Odometer distance, fare, customer dues, and challan vouchers'
+                Odometer distance, fare, customer dues, and challan vouchers
               </p>
             </div>
 
@@ -9118,6 +9169,20 @@ export default function TransportManagementModule({
                     {formatBDT(todayExpenseData.breakdown.labour)}
                   </div>
                 </div>
+                <div className="p-2.5 rounded-xl bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-900/40">
+                  <div className="text-[10px] text-purple-800 dark:text-purple-300 font-bold">Driver Commission</div>
+                  <div className="text-sm font-black font-mono text-purple-700 dark:text-purple-400 mt-0.5">
+                    {formatBDT(todayExpenseData.breakdown.driverComm)}
+                  </div>
+                </div>
+                {todayExpenseData.breakdown.other > 0 && (
+                  <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700">
+                    <div className="text-[10px] text-slate-500 font-semibold">Broker & Other</div>
+                    <div className="text-sm font-black font-mono text-slate-800 dark:text-slate-200 mt-0.5">
+                      {formatBDT(todayExpenseData.breakdown.other)}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
