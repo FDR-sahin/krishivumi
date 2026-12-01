@@ -327,8 +327,8 @@ export default function AgroErpApp() {
           joiningDate: user.lastLoginAt,
           status: user.status || 'active',
           businessNames:
-            accessibleBusinesses.length > 0
-              ? accessibleBusinesses.map((b) => b.name)
+            businesses.length > 0
+              ? businesses.map((b) => b.name)
               : ['Assigned Business Units'],
         });
         return;
@@ -359,8 +359,8 @@ export default function AgroErpApp() {
           status: matchedUser.status,
           businessNames:
             matchedUser.assignedBusinesses === 'ALL'
-              ? accessibleBusinesses.length > 0
-                ? accessibleBusinesses.map((b) => b.name)
+              ? businesses.length > 0
+                ? businesses.map((b) => b.name)
                 : ['All Business Units']
               : businesses
                   .filter((b) => matchedUser.assignedBusinesses?.includes(b.id))
