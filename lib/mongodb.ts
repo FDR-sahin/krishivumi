@@ -104,9 +104,17 @@ async function ensureIndexes(db: Db): Promise<void> {
   if (globalThis.__krishiIndexesEnsuredV2) return;
   try {
     await db.collection('users').createIndex({ email: 1 }, { unique: true });
-    // Database-level enforcement: strictly ONE super_admin allowed across the entire ERP
+
+    // Drop legacy global single-super_admin index so multiple SaaS client tenants can each have their own tenant super_admin
+    try {
+      await db.collection('users').dropIndex('role_1');
+    } catch {
+      // Index may already be dropped
+    }
+
+    // Database-level enforcement: strictly ONE super_admin per tenant/ownerId
     await db.collection('users').createIndex(
-      { role: 1 },
+      { ownerId: 1, role: 1 },
       {
         unique: true,
         partialFilterExpression: { role: 'super_admin' },

@@ -196,13 +196,20 @@ export default function SaasAdminConsole() {
     return json;
   };
 
+  const parseNumInput = (val: string): number => {
+    const cleaned = val.replace(/^0+(?=\d)/, '').replace(/[^0-9]/g, '');
+    return cleaned === '' ? 0 : Number(cleaned);
+  };
+
   // Auto-calculated Create Fee
   const computedCreateFee = useMemo(() => {
     if (fCustomFeeOverride.trim() !== '' && !isNaN(Number(fCustomFeeOverride))) {
       return Math.max(0, Math.round(Number(fCustomFeeOverride)));
     }
+    const hasFarm = fModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m));
     const truckFee = fModules.includes('transport') && fMaxTrucks > 0 ? fMaxTrucks * fPricePerTruck : 0;
-    return Math.max(0, Math.round(truckFee + fFarmModuleFee - fDiscount));
+    const farmFee = hasFarm ? fFarmModuleFee : 0;
+    return Math.max(0, Math.round(truckFee + farmFee - fDiscount));
   }, [fCustomFeeOverride, fModules, fMaxTrucks, fPricePerTruck, fFarmModuleFee, fDiscount]);
 
   // Auto-calculated Edit Fee
@@ -210,8 +217,10 @@ export default function SaasAdminConsole() {
     if (eCustomFeeOverride.trim() !== '' && !isNaN(Number(eCustomFeeOverride))) {
       return Math.max(0, Math.round(Number(eCustomFeeOverride)));
     }
+    const hasFarm = eModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m));
     const truckFee = eModules.includes('transport') && eMaxTrucks > 0 ? eMaxTrucks * ePricePerTruck : 0;
-    return Math.max(0, Math.round(truckFee + eFarmModuleFee - eDiscount));
+    const farmFee = hasFarm ? eFarmModuleFee : 0;
+    return Math.max(0, Math.round(truckFee + farmFee - eDiscount));
   }, [eCustomFeeOverride, eModules, eMaxTrucks, ePricePerTruck, eFarmModuleFee, eDiscount]);
 
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -315,7 +324,8 @@ export default function SaasAdminConsole() {
     e.preventDefault();
     setSubmitting(true);
     try {
-      await callSaasApi('createTenant', {
+      const hasFarm = fModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m));
+      const resJson = await callSaasApi('createTenant', {
         companyName: fCompanyName.trim(),
         ownerName: fOwnerName.trim(),
         ownerEmail: fEmail.trim().toLowerCase(),
@@ -326,7 +336,7 @@ export default function SaasAdminConsole() {
         maxTrucks: fModules.includes('transport') ? fMaxTrucks : 0,
         maxUsers: fMaxUsers,
         pricePerTruck: fPricePerTruck,
-        farmModuleFee: fFarmModuleFee,
+        farmModuleFee: hasFarm ? fFarmModuleFee : 0,
         discountAmount: fDiscount,
         monthlyFee: computedCreateFee,
         billingCycle: fBillingCycle,
@@ -334,6 +344,10 @@ export default function SaasAdminConsole() {
         paymentStatus: fPaymentStatus,
         notes: fNotes.trim(),
       });
+
+      if (resJson.tenant) {
+        setTenants((prev) => [resJson.tenant as TenantSubscription, ...prev]);
+      }
 
       setCreatedCredentials({
         companyName: fCompanyName.trim(),
@@ -346,8 +360,8 @@ export default function SaasAdminConsole() {
       });
       setShowCreateModal(false);
       resetCreateForm();
-      triggerGlobalToast('Client workspace & subscription provisioned!', 'success');
-      await loadTenants();
+      triggerGlobalToast('Client workspace & subscription ready!', 'success');
+      void loadTenants();
     } catch (err: any) {
       triggerGlobalToast(err?.message || 'Failed to create client', 'info');
     } finally {
@@ -1073,9 +1087,14 @@ export default function SaasAdminConsole() {
 
               {/* Truck Quotas & Pricing */}
               <div className="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/30 dark:bg-emerald-950/10 space-y-3">
-                <div className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
-                  <DollarSign className="h-4 w-4" />
-                  <span>Quotas & Per-Truck / Module Subscription Fee</span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+                    <DollarSign className="h-4 w-4" />
+                    <span>Subscription Quota &amp; Monthly Billing</span>
+                  </div>
+                  <div className="text-[11px] font-mono font-black text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/60 px-2.5 py-0.5 rounded-lg">
+                    Total: {formatBDT(computedCreateFee)} / month
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -1086,40 +1105,46 @@ export default function SaasAdminConsole() {
                         <input
                           type="number"
                           min={0}
-                          value={fMaxTrucks}
-                          onChange={(e) => setFMaxTrucks(Number(e.target.value))}
+                          placeholder="5"
+                          value={fMaxTrucks === 0 ? '' : fMaxTrucks}
+                          onChange={(e) => setFMaxTrucks(parseNumInput(e.target.value))}
                           className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-bold"
                         />
                       </div>
                       <div>
-                        <label className="block mb-1 font-semibold">Price / Truck (৳)</label>
+                        <label className="block mb-1 font-semibold">Rate / Truck (৳/mo)</label>
                         <input
                           type="number"
                           min={0}
-                          value={fPricePerTruck}
-                          onChange={(e) => setFPricePerTruck(Number(e.target.value))}
+                          placeholder="500"
+                          value={fPricePerTruck === 0 ? '' : fPricePerTruck}
+                          onChange={(e) => setFPricePerTruck(parseNumInput(e.target.value))}
                           className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
                         />
                       </div>
                     </>
                   )}
-                  <div>
-                    <label className="block mb-1 font-semibold">Farm / Agro Fee (৳)</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={fFarmModuleFee}
-                      onChange={(e) => setFFarmModuleFee(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
-                    />
-                  </div>
+                  {fModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m)) && (
+                    <div>
+                      <label className="block mb-1 font-semibold">Farm Modules Fee (৳/mo)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="0"
+                        value={fFarmModuleFee === 0 ? '' : fFarmModuleFee}
+                        onChange={(e) => setFFarmModuleFee(parseNumInput(e.target.value))}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
+                      />
+                    </div>
+                  )}
                   <div>
                     <label className="block mb-1 font-semibold">Discount (৳)</label>
                     <input
                       type="number"
                       min={0}
-                      value={fDiscount}
-                      onChange={(e) => setFDiscount(Number(e.target.value))}
+                      placeholder="0"
+                      value={fDiscount === 0 ? '' : fDiscount}
+                      onChange={(e) => setFDiscount(parseNumInput(e.target.value))}
                       className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
                     />
                   </div>
@@ -1131,20 +1156,34 @@ export default function SaasAdminConsole() {
                     <input
                       type="number"
                       min={0}
-                      value={fCustomFeeOverride !== '' ? fCustomFeeOverride : computedCreateFee}
-                      onChange={(e) => setFCustomFeeOverride(e.target.value)}
+                      placeholder="0"
+                      value={
+                        fCustomFeeOverride !== ''
+                          ? fCustomFeeOverride
+                          : computedCreateFee === 0
+                          ? ''
+                          : computedCreateFee
+                      }
+                      onChange={(e) => setFCustomFeeOverride(e.target.value.replace(/^0+(?=\d)/, ''))}
                       className="w-full rounded-lg border border-emerald-400 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-black text-emerald-700 dark:text-emerald-400"
                     />
                   </div>
                   <div>
-                    <label className="block mb-1 font-semibold">Staff Limit (-1=Unl.)</label>
-                    <input
-                      type="number"
-                      min={-1}
+                    <label className="block mb-1 font-semibold" title="How many Manager/Employee logins this client can create inside their own company">
+                      Staff Accounts Allowed
+                    </label>
+                    <select
                       value={fMaxUsers}
                       onChange={(e) => setFMaxUsers(Number(e.target.value))}
-                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
-                    />
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 font-semibold"
+                    >
+                      <option value={-1}>Unlimited Staff</option>
+                      <option value={1}>Owner Only (1)</option>
+                      <option value={3}>Up to 3 Users</option>
+                      <option value={5}>Up to 5 Users</option>
+                      <option value={10}>Up to 10 Users</option>
+                      <option value={25}>Up to 25 Users</option>
+                    </select>
                   </div>
                   <div>
                     <label className="block mb-1 font-semibold">Expiry Date</label>
@@ -1167,6 +1206,9 @@ export default function SaasAdminConsole() {
                     </select>
                   </div>
                 </div>
+                <p className="text-[10px] text-slate-500">
+                  Tip: &ldquo;Staff Accounts Allowed&rdquo; controls how many Manager/Employee sub-logins this client can create inside their workspace.
+                </p>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
@@ -1279,44 +1321,56 @@ export default function SaasAdminConsole() {
                 {eModules.includes('transport') && (
                   <>
                     <div>
-                      <label className="block mb-1 font-semibold">Truck Limit (Currently {editingTenant.usage?.trucksCount || 0} used)</label>
+                      <label className="block mb-1 font-semibold">Truck Limit ({editingTenant.usage?.trucksCount || 0} used)</label>
                       <input
                         type="number"
                         min={0}
-                        value={eMaxTrucks}
-                        onChange={(e) => setEMaxTrucks(Number(e.target.value))}
+                        placeholder="0"
+                        value={eMaxTrucks === 0 ? '' : eMaxTrucks}
+                        onChange={(e) => setEMaxTrucks(parseNumInput(e.target.value))}
                         className="w-full rounded-lg border border-emerald-400 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-black"
                       />
                     </div>
                     <div>
-                      <label className="block mb-1 font-semibold">Price / Truck (৳)</label>
+                      <label className="block mb-1 font-semibold">Rate / Truck (৳)</label>
                       <input
                         type="number"
                         min={0}
-                        value={ePricePerTruck}
-                        onChange={(e) => setEPricePerTruck(Number(e.target.value))}
+                        placeholder="0"
+                        value={ePricePerTruck === 0 ? '' : ePricePerTruck}
+                        onChange={(e) => setEPricePerTruck(parseNumInput(e.target.value))}
                         className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
                       />
                     </div>
                   </>
                 )}
-                <div>
-                  <label className="block mb-1 font-semibold">Farm Fee (৳)</label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={eFarmModuleFee}
-                    onChange={(e) => setEFarmModuleFee(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
-                  />
-                </div>
+                {eModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m)) && (
+                  <div>
+                    <label className="block mb-1 font-semibold">Farm Modules Fee (৳)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="0"
+                      value={eFarmModuleFee === 0 ? '' : eFarmModuleFee}
+                      onChange={(e) => setEFarmModuleFee(parseNumInput(e.target.value))}
+                      className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block mb-1 font-semibold">Monthly Fee (৳)</label>
                   <input
                     type="number"
                     min={0}
-                    value={eCustomFeeOverride !== '' ? eCustomFeeOverride : computedEditFee}
-                    onChange={(e) => setECustomFeeOverride(e.target.value)}
+                    placeholder="0"
+                    value={
+                      eCustomFeeOverride !== ''
+                        ? eCustomFeeOverride
+                        : computedEditFee === 0
+                        ? ''
+                        : computedEditFee
+                    }
+                    onChange={(e) => setECustomFeeOverride(e.target.value.replace(/^0+(?=\d)/, ''))}
                     className="w-full rounded-lg border border-emerald-500 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-black text-emerald-700"
                   />
                 </div>
@@ -1330,14 +1384,19 @@ export default function SaasAdminConsole() {
                   />
                 </div>
                 <div>
-                  <label className="block mb-1 font-semibold">Staff Limit (-1=Unl.)</label>
-                  <input
-                    type="number"
-                    min={-1}
+                  <label className="block mb-1 font-semibold">Staff Accounts Allowed</label>
+                  <select
                     value={eMaxUsers}
                     onChange={(e) => setEMaxUsers(Number(e.target.value))}
-                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono"
-                  />
+                    className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2 py-1.5 font-semibold"
+                  >
+                    <option value={-1}>Unlimited Staff</option>
+                    <option value={1}>Owner Only (1)</option>
+                    <option value={3}>Up to 3 Users</option>
+                    <option value={5}>Up to 5 Users</option>
+                    <option value={10}>Up to 10 Users</option>
+                    <option value={25}>Up to 25 Users</option>
+                  </select>
                 </div>
               </div>
 
@@ -1385,8 +1444,9 @@ export default function SaasAdminConsole() {
                   type="number"
                   required
                   min={1}
-                  value={payAmount}
-                  onChange={(e) => setPayAmount(Number(e.target.value))}
+                  placeholder="0"
+                  value={payAmount === 0 ? '' : payAmount}
+                  onChange={(e) => setPayAmount(parseNumInput(e.target.value))}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 font-mono font-black"
                 />
               </div>

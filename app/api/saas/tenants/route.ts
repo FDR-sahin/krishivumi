@@ -329,6 +329,9 @@ export async function POST(req: NextRequest) {
               ]
             : [];
 
+        // Ensure legacy global role_1 index is removed before inserting tenant owner user
+        await db.collection('users').dropIndex('role_1').catch(() => {});
+
         const tenantDoc = {
           _id: tenantId,
           tenantId,
@@ -358,8 +361,6 @@ export async function POST(req: NextRequest) {
           updatedAt: now,
         };
 
-        await db.collection('tenants').insertOne(tenantDoc as unknown as never);
-
         const userDoc = {
           _id: userId,
           uid: userId,
@@ -383,22 +384,48 @@ export async function POST(req: NextRequest) {
           updatedAt: now,
         };
 
+        // Insert user first; rollback if tenant or workspace provisioning fails
         await db.collection('users').insertOne(userDoc as unknown as never);
-
-        await provisionTenantWorkspace({
-          ownerId: tenantId,
-          companyName,
-          ownerName,
-          actorEmail: ownerEmail,
-          contactPhone,
-          location,
-          subscribedModules,
-        });
+        try {
+          await db.collection('tenants').insertOne(tenantDoc as unknown as never);
+          await provisionTenantWorkspace({
+            ownerId: tenantId,
+            companyName,
+            ownerName,
+            actorEmail: ownerEmail,
+            contactPhone,
+            location,
+            subscribedModules,
+          });
+        } catch (provErr) {
+          await Promise.all([
+            db.collection('users').deleteOne({ _id: userId as unknown as never }),
+            db.collection('tenants').deleteOne({ _id: tenantId as unknown as never }),
+          ]).catch(() => {});
+          throw provErr;
+        }
 
         return NextResponse.json({
           ok: true,
           tenantId,
           userId,
+          tenant: {
+            ...tenantDoc,
+            id: tenantId,
+            createdAt: now.toISOString(),
+            updatedAt: now.toISOString(),
+            lastLoginAt: '',
+            usage: {
+              trucksCount: 0,
+              tripsCount: 0,
+              usersCount: 1,
+              businessesCount: subscribedModules.length,
+              poultryCount: 0,
+              cattleCount: 0,
+              goatCount: 0,
+              fishCount: 0,
+            },
+          },
         });
       }
 
@@ -580,9 +607,73 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ ok: false, error: 'Client not found.' }, { status: 404 });
         }
 
+        await db.collection('users').dropIndex('role_1').catch(() => {});
+
         const ownerUser = await db.collection('users').findOne({ ownerId: tenantId, role: 'super_admin' });
         if (!ownerUser) {
-          return NextResponse.json({ ok: false, error: 'Client owner user not found.' }, { status: 404 });
+          // Repair missing owner user + workspace if prior creation failed halfway
+          const targetEmail = newEmail || String(existingTenant.ownerEmail || '').trim().toLowerCase();
+          if (!targetEmail || !targetEmail.includes('@')) {
+            return NextResponse.json({ ok: false, error: 'Valid login email is required.' }, { status: 400 });
+          }
+          if (!newPassword || newPassword.length < 6) {
+            return NextResponse.json(
+              { ok: false, error: 'Client login account needs a new password (min 6 chars) to complete activation.' },
+              { status: 400 }
+            );
+          }
+          const collision = await db.collection('users').findOne({ email: targetEmail });
+          if (collision) {
+            return NextResponse.json(
+              { ok: false, error: `Email "${targetEmail}" is already in use by another account.` },
+              { status: 409 }
+            );
+          }
+          const repairedUserId = `usr-ta-${crypto.randomUUID().slice(0, 8)}`;
+          const passwordHash = await bcrypt.hash(newPassword, 10);
+          const modules = Array.isArray(existingTenant.subscribedModules)
+            ? (existingTenant.subscribedModules as string[])
+            : ['transport'];
+
+          await db.collection('users').insertOne({
+            _id: repairedUserId,
+            uid: repairedUserId,
+            ownerId: tenantId,
+            email: targetEmail,
+            displayName: String(existingTenant.ownerName || 'Client Owner'),
+            passwordHash,
+            role: 'super_admin' as const,
+            accountScope: 'tenant' as const,
+            assignedBusinesses: 'ALL',
+            permissionsJson: buildTenantAdminPermissions(modules),
+            status: 'active' as const,
+            mfaEnabled: false,
+            phone: String(existingTenant.contactPhone || ''),
+            designation: 'Managing Director / Owner',
+            address: String(existingTenant.location || 'Bangladesh'),
+            appointedBy: sessionUser!.displayName || sessionUser!.email,
+            appointedByRole: 'super_admin',
+            lastLoginAt: '',
+            createdAt: now,
+            updatedAt: now,
+          } as unknown as never);
+
+          await db.collection('tenants').updateOne(
+            { _id: tenantId as unknown as never },
+            { $set: { ownerEmail: targetEmail, ownerUserId: repairedUserId, updatedAt: now } }
+          );
+
+          await provisionTenantWorkspace({
+            ownerId: tenantId,
+            companyName: String(existingTenant.companyName || 'Client Business'),
+            ownerName: String(existingTenant.ownerName || 'Client Owner'),
+            actorEmail: targetEmail,
+            contactPhone: String(existingTenant.contactPhone || ''),
+            location: String(existingTenant.location || 'Bangladesh'),
+            subscribedModules: modules,
+          });
+
+          return NextResponse.json({ ok: true, repaired: true });
         }
 
         const userSet: Record<string, unknown> = { updatedAt: now };
