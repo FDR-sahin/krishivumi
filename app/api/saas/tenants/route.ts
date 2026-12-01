@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { getDb } from '@/lib/mongodb';
-import { getSessionUser, isPlatformOwnerSession } from '@/lib/auth';
+import { getSessionUserWithTenant, isPlatformOwnerSession } from '@/lib/auth';
 import { provisionTenantWorkspace } from '@/lib/erp-seed';
 import { BusinessTemplateType, TenantPaymentRecord } from '@/lib/erp-types';
 
@@ -67,7 +67,8 @@ function computeMonthlyFee(params: {
 
 export async function GET() {
   try {
-    const sessionUser = await getSessionUser();
+    const authCtx = await getSessionUserWithTenant({ skipPhoto: true });
+    const sessionUser = authCtx?.user || null;
     if (!isPlatformOwnerSession(sessionUser)) {
       return NextResponse.json(
         { ok: false, error: 'Forbidden: Only Platform Master Admin can access SaaS Control.' },
@@ -239,7 +240,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const sessionUser = await getSessionUser();
+    const authCtx = await getSessionUserWithTenant({ skipPhoto: true });
+    const sessionUser = authCtx?.user || null;
     if (!isPlatformOwnerSession(sessionUser)) {
       return NextResponse.json(
         { ok: false, error: 'Forbidden: Only Platform Master Admin can manage subscriptions.' },
@@ -329,9 +331,7 @@ export async function POST(req: NextRequest) {
               ]
             : [];
 
-        // Ensure legacy global role_1 index is removed before inserting tenant owner user
-        await db.collection('users').dropIndex('role_1').catch(() => {});
-
+        // Note: dropIndex('role_1') already runs once in ensureIndexes; avoid repeating on every tenant creation.
         const tenantDoc = {
           _id: tenantId,
           tenantId,
@@ -384,23 +384,27 @@ export async function POST(req: NextRequest) {
           updatedAt: now,
         };
 
-        // Insert user first; rollback if tenant or workspace provisioning fails
-        await db.collection('users').insertOne(userDoc as unknown as never);
+        // Parallelize user creation, tenant record insertion, and workspace seeding with rollback on error
         try {
-          await db.collection('tenants').insertOne(tenantDoc as unknown as never);
-          await provisionTenantWorkspace({
-            ownerId: tenantId,
-            companyName,
-            ownerName,
-            actorEmail: ownerEmail,
-            contactPhone,
-            location,
-            subscribedModules,
-          });
+          await Promise.all([
+            db.collection('users').insertOne(userDoc as unknown as never),
+            db.collection('tenants').insertOne(tenantDoc as unknown as never),
+            provisionTenantWorkspace({
+              ownerId: tenantId,
+              companyName,
+              ownerName,
+              actorEmail: ownerEmail,
+              contactPhone,
+              location,
+              subscribedModules,
+            }),
+          ]);
         } catch (provErr) {
           await Promise.all([
             db.collection('users').deleteOne({ _id: userId as unknown as never }),
             db.collection('tenants').deleteOne({ _id: tenantId as unknown as never }),
+            db.collection('businesses').deleteMany({ ownerId: tenantId }),
+            db.collection('accounts').deleteMany({ ownerId: tenantId }),
           ]).catch(() => {});
           throw provErr;
         }

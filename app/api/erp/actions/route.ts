@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { ObjectId } from 'mongodb';
+import { Db, ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
 import {
-  getSessionUser,
+  getSessionUserWithTenant,
   parseUserPermissions,
   signSessionToken,
   buildSessionCookieOptions,
@@ -32,8 +32,9 @@ async function writeAuditLog(params: {
   actorPhoto?: string;
   actorDesignation?: string;
   ownerId: string;
+  db?: Db;
 }) {
-  const db = await getDb();
+  const db = params.db || (await getDb());
   const id = cleanId('aud');
   await db.collection('audit_logs').insertOne({
     _id: id,
@@ -54,10 +55,11 @@ async function writeAuditLog(params: {
 
 export async function POST(req: NextRequest) {
   try {
-    const sessionUser = await getSessionUser();
-    if (!sessionUser) {
+    const authCtx = await getSessionUserWithTenant({ skipPhoto: true });
+    if (!authCtx) {
       return NextResponse.json({ ok: false, error: 'Unauthorized. Please sign in.' }, { status: 401 });
     }
+    const { user: sessionUser, tenantDoc } = authCtx;
 
     const body = await req.json();
     const { action } = body as { action: string };
@@ -75,11 +77,6 @@ export async function POST(req: NextRequest) {
     const perms = parseUserPermissions(sessionUser.permissionsJson);
     const now = new Date();
     const todayStr = now.toISOString().slice(0, 10);
-
-    const tenantDoc =
-      sessionUser.accountScope === 'tenant'
-        ? await db.collection('tenants').findOne({ _id: ownerId as unknown as never })
-        : null;
 
     const assertTenantWriteAccess = (requiredModule?: string): string | null => {
       if (!tenantDoc) return null;
@@ -168,7 +165,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
         }
         const id = cleanId('biz');
-        await db.collection('businesses').insertOne({
+        const bizDoc = {
           _id: id,
           code: cap(input.code || `BIZ-${Date.now().toString().slice(-4)}`, 32),
           name: cap(input.name, 120),
@@ -187,18 +184,22 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
-
-        await writeAuditLog({
-          action: 'CREATE_BUSINESS',
-          module: 'Business Registry',
-          businessId: id,
-          details: `Created dynamic business "${input.name}" (${input.templateType}) in ${input.location}`,
-          severity: 'info',
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true, result: id });
+        };
+        await Promise.all([
+          db.collection('businesses').insertOne(bizDoc as unknown as never),
+          writeAuditLog({
+            db,
+            action: 'CREATE_BUSINESS',
+            module: 'Business Registry',
+            businessId: id,
+            details: `Created dynamic business "${input.name}" (${input.templateType}) in ${input.location}`,
+            severity: 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _bOmit, ...bizRest } = bizDoc;
+        return NextResponse.json({ ok: true, result: { ...bizRest, id } });
       }
 
       case 'updateDynamicBusinessStatus': {
@@ -210,21 +211,24 @@ export async function POST(req: NextRequest) {
         }
         const business = payload.business as { id: string; name: string };
         const newStatus = payload.newStatus as string;
-        await db
-          .collection('businesses')
-          .updateOne(
-            { _id: business.id as unknown as never, ownerId },
-            { $set: { status: newStatus, updatedAt: now } }
-          );
-        await writeAuditLog({
-          action: 'UPDATE_BUSINESS_STATUS',
-          module: 'Business Registry',
-          businessId: business.id,
-          details: `Updated status of "${business.name}" to ${newStatus}`,
-          severity: newStatus === 'archived' ? 'warning' : 'info',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db
+            .collection('businesses')
+            .updateOne(
+              { _id: business.id as unknown as never, ownerId },
+              { $set: { status: newStatus, updatedAt: now } }
+            ),
+          writeAuditLog({
+            db,
+            action: 'UPDATE_BUSINESS_STATUS',
+            module: 'Business Registry',
+            businessId: business.id,
+            details: `Updated status of "${business.name}" to ${newStatus}`,
+            severity: newStatus === 'archived' ? 'warning' : 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
@@ -244,25 +248,28 @@ export async function POST(req: NextRequest) {
         if (!biz) {
           return NextResponse.json({ ok: false, error: 'Business unit not found.' }, { status: 404 });
         }
-        await db.collection('businesses').updateOne(
-          { _id: businessId as unknown as never, ownerId },
-          {
-            $set: {
-              managerName: cap(managerName, 120),
-              contactPhone: cap(managerPhone || biz.contactPhone, 40),
-              updatedAt: now,
-            },
-          }
-        );
-        await writeAuditLog({
-          action: 'APPOINT_BUSINESS_MANAGER',
-          module: 'Business & Team Management',
-          businessId,
-          details: `Appointed "${managerName}" as manager for "${biz.name}" by ${sessionUser.displayName || sessionUser.email} (${sessionUser.role})`,
-          severity: 'info',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('businesses').updateOne(
+            { _id: businessId as unknown as never, ownerId },
+            {
+              $set: {
+                managerName: cap(managerName, 120),
+                contactPhone: cap(managerPhone || biz.contactPhone, 40),
+                updatedAt: now,
+              },
+            }
+          ),
+          writeAuditLog({
+            db,
+            action: 'APPOINT_BUSINESS_MANAGER',
+            module: 'Business & Team Management',
+            businessId,
+            details: `Appointed "${managerName}" as manager for "${biz.name}" by ${sessionUser.displayName || sessionUser.email} (${sessionUser.role})`,
+            severity: 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
@@ -341,7 +348,7 @@ export async function POST(req: NextRequest) {
               .collection('accounts')
               .updateOne(
                 { _id: debitAcc._id },
-                { $set: { balance: Number(debitAcc.balance) + debitDelta, updatedAt: now } }
+                { $inc: { balance: debitDelta }, $set: { updatedAt: now } }
               )
           );
         }
@@ -355,7 +362,7 @@ export async function POST(req: NextRequest) {
               .collection('accounts')
               .updateOne(
                 { _id: creditAcc._id },
-                { $set: { balance: Number(creditAcc.balance) + creditDelta, updatedAt: now } }
+                { $inc: { balance: creditDelta }, $set: { updatedAt: now } }
               )
           );
         }
@@ -477,8 +484,9 @@ export async function POST(req: NextRequest) {
         const movId = cleanId('mov');
         const qty = Math.max(0, Number(input.quantity) || 0);
         const unitCost = Math.max(0, Number(input.unitCost) || 0);
+        const movDate = new Date().toISOString().split('T')[0];
 
-        await db.collection('inventory').insertOne({
+        const invDoc = {
           _id: itemId,
           sku: cap(input.sku, 64),
           barcode: cap(input.barcode || `894${Date.now().toString().slice(-9)}`, 64),
@@ -497,9 +505,9 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
+        };
 
-        await db.collection('stock_movements').insertOne({
+        const movDoc = {
           _id: movId,
           itemId,
           itemName: cap(input.name, 140),
@@ -510,21 +518,34 @@ export async function POST(req: NextRequest) {
           sourceLocation: cap(input.supplierName || 'Supplier Opening', 100),
           destinationLocation: cap(input.warehouse || 'Central Agro Warehouse', 100),
           notes: 'Initial stock registration',
-          date: new Date().toISOString().split('T')[0],
+          date: movDate,
           ownerId,
           createdAt: now,
-        } as unknown as never);
+        };
 
-        await writeAuditLog({
-          action: 'CREATE_INVENTORY_ITEM',
-          module: 'Inventory',
-          businessId: bizId,
-          details: `Added SKU ${input.sku} (${input.name}) — Qty: ${qty} ${input.unit}`,
-          severity: 'info',
-          actorEmail,
-          ownerId,
+        await Promise.all([
+          db.collection('inventory').insertOne(invDoc as unknown as never),
+          db.collection('stock_movements').insertOne(movDoc as unknown as never),
+          writeAuditLog({
+            db,
+            action: 'CREATE_INVENTORY_ITEM',
+            module: 'Inventory',
+            businessId: bizId,
+            details: `Added SKU ${input.sku} (${input.name}) — Qty: ${qty} ${input.unit}`,
+            severity: 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _invOmit, ...invRest } = invDoc;
+        const { _id: _movOmit, ...movRest } = movDoc;
+        return NextResponse.json({
+          ok: true,
+          result: {
+            item: { ...invRest, id: itemId },
+            movement: { ...movRest, id: movId },
+          },
         });
-        return NextResponse.json({ ok: true });
       }
 
       case 'recordStockMovement': {
@@ -556,21 +577,10 @@ export async function POST(req: NextRequest) {
             ? -Math.abs(quantity)
             : quantity;
         const newQty = Math.max(0, Number(item.quantity) + delta);
+        const nextWarehouse =
+          movementType === 'transfer' ? cap(destinationLocation, 100) : item.warehouse;
         const movId = cleanId('mov');
-
-        await db.collection('inventory').updateOne(
-          { _id: item._id },
-          {
-            $set: {
-              quantity: newQty,
-              warehouse:
-                movementType === 'transfer' ? cap(destinationLocation, 100) : item.warehouse,
-              updatedAt: now,
-            },
-          }
-        );
-
-        await db.collection('stock_movements').insertOne({
+        const movDoc = {
           _id: movId,
           itemId: String(item._id),
           itemName: item.name,
@@ -584,18 +594,40 @@ export async function POST(req: NextRequest) {
           date: new Date().toISOString().split('T')[0],
           ownerId,
           createdAt: now,
-        } as unknown as never);
+        };
 
-        await writeAuditLog({
-          action: 'STOCK_MOVEMENT',
-          module: 'Inventory',
-          businessId: String(item.businessId),
-          details: `${movementType.toUpperCase()} ${Math.abs(quantity)} ${item.unit} of ${item.name} (New Stock: ${newQty})`,
-          severity: newQty <= Number(item.reorderLevel) ? 'warning' : 'info',
-          actorEmail,
-          ownerId,
+        await Promise.all([
+          db.collection('inventory').updateOne(
+            { _id: item._id },
+            {
+              $set: {
+                quantity: newQty,
+                warehouse: nextWarehouse,
+                updatedAt: now,
+              },
+            }
+          ),
+          db.collection('stock_movements').insertOne(movDoc as unknown as never),
+          writeAuditLog({
+            db,
+            action: 'STOCK_MOVEMENT',
+            module: 'Inventory',
+            businessId: String(item.businessId),
+            details: `${movementType.toUpperCase()} ${Math.abs(quantity)} ${item.unit} of ${item.name} (New Stock: ${newQty})`,
+            severity: newQty <= Number(item.reorderLevel) ? 'warning' : 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _itemOmit, ...itemRest } = item as Record<string, unknown>;
+        const { _id: _smOmit, ...smRest } = movDoc;
+        return NextResponse.json({
+          ok: true,
+          result: {
+            item: { ...itemRest, id: String(item._id), quantity: newQty, warehouse: nextWarehouse },
+            movement: { ...smRest, id: movId },
+          },
         });
-        return NextResponse.json({ ok: true });
       }
 
       case 'createPoultryBatchRecord': {
@@ -824,35 +856,34 @@ export async function POST(req: NextRequest) {
         if (!checkBusinessAccess(String(existing.businessId))) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
-        await db.collection('fish_cycles').updateOne(
-          { _id: existing._id },
-          {
-            $set: {
-              waterQualityNotes: cap(
-                updates.waterQualityNotes ?? existing.waterQualityNotes,
-                200
-              ),
-              mortalityCount: updates.mortalityCount ?? existing.mortalityCount,
-              feedCost: updates.feedCost ?? existing.feedCost,
-              medicineAndLimeCost: updates.medicineAndLimeCost ?? existing.medicineAndLimeCost,
-              labourCost: updates.labourCost ?? existing.labourCost,
-              harvestDate: cap(updates.harvestDate ?? existing.harvestDate, 32),
-              harvestWeightKg: updates.harvestWeightKg ?? existing.harvestWeightKg,
-              totalSalesRevenue: updates.totalSalesRevenue ?? existing.totalSalesRevenue,
-              status: updates.status ?? existing.status,
-              updatedAt: now,
-            },
-          }
-        );
-        await writeAuditLog({
-          action: 'UPDATE_FISH_CYCLE',
-          module: 'Fish Management',
-          businessId: String(existing.businessId),
-          details: `Updated pond ${existing.pondId} (${existing.cycleCode}) feed/water/harvest records`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        const fishSet = {
+          waterQualityNotes: cap(
+            updates.waterQualityNotes ?? existing.waterQualityNotes,
+            200
+          ),
+          mortalityCount: updates.mortalityCount ?? existing.mortalityCount,
+          feedCost: updates.feedCost ?? existing.feedCost,
+          medicineAndLimeCost: updates.medicineAndLimeCost ?? existing.medicineAndLimeCost,
+          labourCost: updates.labourCost ?? existing.labourCost,
+          harvestDate: cap(updates.harvestDate ?? existing.harvestDate, 32),
+          harvestWeightKg: updates.harvestWeightKg ?? existing.harvestWeightKg,
+          totalSalesRevenue: updates.totalSalesRevenue ?? existing.totalSalesRevenue,
+          status: updates.status ?? existing.status,
+          updatedAt: now,
+        };
+        await Promise.all([
+          db.collection('fish_cycles').updateOne({ _id: existing._id }, { $set: fishSet }),
+          writeAuditLog({
+            db,
+            action: 'UPDATE_FISH_CYCLE',
+            module: 'Fish Management',
+            businessId: String(existing.businessId),
+            details: `Updated pond ${existing.pondId} (${existing.cycleCode}) feed/water/harvest records`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        return NextResponse.json({ ok: true, result: { ...existing, ...fishSet, id: String(existing._id) } });
       }
 
       case 'createTransportOpRecord': {
@@ -1062,18 +1093,20 @@ export async function POST(req: NextRequest) {
         if (updates.emergencyContact !== undefined) safeUpdates.emergencyContact = cap(updates.emergencyContact, 60);
         if (updates.status) safeUpdates.status = updates.status;
 
-        await db
-          .collection('stakeholders')
-          .updateOne({ _id: existing._id }, { $set: safeUpdates });
-
-        await writeAuditLog({
-          action: 'UPDATE_STAKEHOLDER',
-          module: 'Stakeholder & HR',
-          businessId: existing.businessId,
-          details: `Updated ${existing.stakeholderType} "${existing.name}" by ${sessionUser.displayName}`,
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db
+            .collection('stakeholders')
+            .updateOne({ _id: existing._id }, { $set: safeUpdates }),
+          writeAuditLog({
+            db,
+            action: 'UPDATE_STAKEHOLDER',
+            module: 'Stakeholder & HR',
+            businessId: existing.businessId,
+            details: `Updated ${existing.stakeholderType} "${existing.name}" by ${sessionUser.displayName}`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
@@ -1094,17 +1127,19 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        await db.collection('stakeholders').deleteOne({ _id: existing._id });
-
-        await writeAuditLog({
-          action: 'TERMINATE_EMPLOYEE_STAKEHOLDER',
-          module: 'Stakeholder & HR',
-          businessId: existing.businessId,
-          details: `Terminated / Removed employee "${existing.name}" (${existing.code}) by ${sessionUser.displayName} (${sessionUser.role})`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('stakeholders').deleteOne({ _id: existing._id }),
+          writeAuditLog({
+            db,
+            action: 'TERMINATE_EMPLOYEE_STAKEHOLDER',
+            module: 'Stakeholder & HR',
+            businessId: existing.businessId,
+            details: `Terminated / Removed employee "${existing.name}" (${existing.code}) by ${sessionUser.displayName} (${sessionUser.role})`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
@@ -1355,7 +1390,7 @@ export async function POST(req: NextRequest) {
         const passwordHash = await bcrypt.hash(rawPassword, 10);
 
         const newUserId = cleanId('usr');
-        await db.collection('users').insertOne({
+        const userDoc = {
           _id: newUserId,
           uid: newUserId,
           email: normalizedEmail,
@@ -1380,18 +1415,22 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
-
-        await writeAuditLog({
-          action: 'CREATE_USER_ACCESS',
-          module: 'User & RBAC Security',
-          businessId: assignedBiz,
-          details: `Created ERP user "${input.displayName}" (${normalizedEmail}) with role [${safeRole}] and business [${assignedBiz}] appointed by ${sessionUser.displayName} (${sessionUser.role})`,
-          severity: 'info',
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true, result: newUserId });
+        };
+        await Promise.all([
+          db.collection('users').insertOne(userDoc as unknown as never),
+          writeAuditLog({
+            db,
+            action: 'CREATE_USER_ACCESS',
+            module: 'User & RBAC Security',
+            businessId: assignedBiz,
+            details: `Created ERP user "${input.displayName}" (${normalizedEmail}) with role [${safeRole}] and business [${assignedBiz}] appointed by ${sessionUser.displayName} (${sessionUser.role})`,
+            severity: 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _uOmit, passwordHash: _pwOmit, ...userRest } = userDoc;
+        return NextResponse.json({ ok: true, result: { id: newUserId, user: { ...userRest, id: newUserId } } });
       }
 
       case 'updateErpUserPermissions': {
@@ -1493,20 +1532,24 @@ export async function POST(req: NextRequest) {
           setFields.passwordHash = await bcrypt.hash(updates.password.trim(), 10);
         }
 
-        await db
-          .collection('users')
-          .updateOne({ _id: existingUser._id }, { $set: setFields });
-
-        await writeAuditLog({
-          action: 'UPDATE_USER_PERMISSIONS',
-          module: 'User & RBAC Security',
-          businessId: String(setFields.assignedBusinesses),
-          details: `Updated user "${setFields.displayName}" (${existingUser.email}) -> Role: ${setFields.role}, Status: ${setFields.status} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        await Promise.all([
+          db
+            .collection('users')
+            .updateOne({ _id: existingUser._id }, { $set: setFields }),
+          writeAuditLog({
+            db,
+            action: 'UPDATE_USER_PERMISSIONS',
+            module: 'User & RBAC Security',
+            businessId: String(setFields.assignedBusinesses),
+            details: `Updated user "${setFields.displayName}" (${existingUser.email}) -> Role: ${setFields.role}, Status: ${setFields.status} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _euOmit, passwordHash: _epwOmit, ...euRest } = existingUser as Record<string, unknown>;
+        const { passwordHash: _sfPw, ...sfRest } = setFields;
+        return NextResponse.json({ ok: true, result: { ...euRest, ...sfRest, id: String(existingUser._id) } });
       }
 
       case 'deleteErpUserAccount': {
@@ -1953,37 +1996,23 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const targetAcc = await db
-          .collection('accounts')
-          .findOne({ _id: targetAccountId as unknown as never, ownerId });
+        const [targetAcc, creditAcc] = await Promise.all([
+          db
+            .collection('accounts')
+            .findOne({ _id: targetAccountId as unknown as never, ownerId }),
+          db.collection('accounts').findOne({
+            ownerId,
+            accountType: sourceType === 'income' ? 'revenue' : 'equity',
+          }),
+        ]);
         if (!targetAcc) {
           return NextResponse.json({ ok: false, error: 'Target account not found.' }, { status: 404 });
         }
 
-        const creditAcc = await db.collection('accounts').findOne({
-          ownerId,
-          accountType: sourceType === 'income' ? 'revenue' : 'equity',
-        });
-
-        await db
-          .collection('accounts')
-          .updateOne(
-            { _id: targetAcc._id },
-            { $set: { balance: Number(targetAcc.balance) + amount, updatedAt: now } }
-          );
-
-        if (creditAcc) {
-          await db
-            .collection('accounts')
-            .updateOne(
-              { _id: creditAcc._id },
-              { $set: { balance: Number(creditAcc.balance) + amount, updatedAt: now } }
-            );
-        }
-
         const refNo = `DEP-${Date.now().toString().slice(-5)}`;
-        await db.collection('journal_entries').insertOne({
-          _id: cleanId('je'),
+        const depJeId = cleanId('je');
+        const depEntryDoc = {
+          _id: depJeId,
           referenceNo: refNo,
           date: new Date().toISOString().split('T')[0],
           businessId,
@@ -2012,18 +2041,50 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
+        };
 
-        await writeAuditLog({
-          action: 'TREASURY_DEPOSIT',
-          module: 'Central Accounting',
-          businessId,
-          details: `Deposited BDT ${amount} into ${targetAcc.name} (${refNo})`,
-          severity: 'info',
-          actorEmail,
-          ownerId,
+        const depTasks: Promise<unknown>[] = [
+          db
+            .collection('accounts')
+            .updateOne(
+              { _id: targetAcc._id },
+              { $inc: { balance: amount }, $set: { updatedAt: now } }
+            ),
+          db.collection('journal_entries').insertOne(depEntryDoc as unknown as never),
+          writeAuditLog({
+            db,
+            action: 'TREASURY_DEPOSIT',
+            module: 'Central Accounting',
+            businessId,
+            details: `Deposited BDT ${amount} into ${targetAcc.name} (${refNo})`,
+            severity: 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ];
+        if (creditAcc) {
+          depTasks.push(
+            db
+              .collection('accounts')
+              .updateOne(
+                { _id: creditAcc._id },
+                { $inc: { balance: amount }, $set: { updatedAt: now } }
+              )
+          );
+        }
+        await Promise.all(depTasks);
+        const { _id: _depOmit, ...depRest } = depEntryDoc;
+        return NextResponse.json({
+          ok: true,
+          result: {
+            refNo,
+            entry: { ...depRest, id: depJeId, createdAt: now.toISOString(), updatedAt: now.toISOString() },
+            debitAccountId: String(targetAcc._id),
+            creditAccountId: creditAcc ? String(creditAcc._id) : undefined,
+            debitDelta: amount,
+            creditDelta: creditAcc ? amount : 0,
+          },
         });
-        return NextResponse.json({ ok: true, result: refNo });
       }
 
       case 'resetDemoLedgerToZero': {
@@ -2070,19 +2131,20 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        const stk = await db
-          .collection('stakeholders')
-          .findOne({ _id: stakeholderId as unknown as never, ownerId });
+        const [stk, walletAcc] = await Promise.all([
+          db
+            .collection('stakeholders')
+            .findOne({ _id: stakeholderId as unknown as never, ownerId }),
+          db
+            .collection('accounts')
+            .findOne({ _id: walletAccountId as unknown as never, ownerId }),
+        ]);
         if (!stk) {
           return NextResponse.json({ ok: false, error: 'Stakeholder not found.' }, { status: 404 });
         }
         if (!checkBusinessAccess(String(stk.businessId))) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
-
-        const walletAcc = await db
-          .collection('accounts')
-          .findOne({ _id: walletAccountId as unknown as never, ownerId });
         if (!walletAcc) {
           return NextResponse.json({ ok: false, error: 'Cash/Bank account not found.' }, { status: 404 });
         }

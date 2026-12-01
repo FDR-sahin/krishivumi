@@ -80,7 +80,9 @@ export async function verifySessionToken(token: string): Promise<SessionPayload 
   }
 }
 
-export async function getSessionUser(): Promise<AuthenticatedErpUser | null> {
+export async function getSessionUserWithTenant(options?: {
+  skipPhoto?: boolean;
+}): Promise<{ user: AuthenticatedErpUser; tenantDoc: Record<string, unknown> | null } | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -89,51 +91,66 @@ export async function getSessionUser(): Promise<AuthenticatedErpUser | null> {
   if (!decoded) return null;
 
   const db = await getDb();
-  // Fast indexed lookup by email or _id to eliminate collection scans
-  const doc =
-    (decoded.email
-      ? await db.collection('users').findOne({ email: decoded.email })
-      : null) ||
-    (await db.collection('users').findOne({
-      $or: [
-        { _id: decoded.userId as unknown as never },
-        { uid: decoded.userId },
-        { id: decoded.userId },
-      ],
-    }));
+  const projection = options?.skipPhoto
+    ? { passwordHash: 0, photoUrl: 0 }
+    : { passwordHash: 0 };
+  // Fast indexed lookup by email first, fallback to userId
+  const doc = decoded.email
+    ? await db.collection('users').findOne({ email: decoded.email }, { projection })
+    : await db.collection('users').findOne(
+        {
+          $or: [
+            { _id: decoded.userId as unknown as never },
+            { uid: decoded.userId },
+            { id: decoded.userId },
+          ],
+        },
+        { projection }
+      );
   if (!doc) return null;
   if (doc.status !== 'active') return null;
 
   const accountScope: 'platform' | 'tenant' =
     doc.accountScope === 'tenant' ? 'tenant' : 'platform';
 
+  let tenantDoc: Record<string, unknown> | null = null;
   if (accountScope === 'tenant') {
-    const tenantDoc = await db.collection('tenants').findOne({ _id: String(doc.ownerId) as unknown as never });
+    tenantDoc = (await db
+      .collection('tenants')
+      .findOne({ _id: String(doc.ownerId) as unknown as never })) as Record<string, unknown> | null;
     if (tenantDoc && tenantDoc.status === 'suspended') {
       return null;
     }
   }
 
   return {
-    id: String(doc._id),
-    uid: String(doc.uid || doc._id),
-    ownerId: String(doc.ownerId),
-    email: String(doc.email),
-    displayName: String(doc.displayName),
-    role: doc.role as UserRole,
-    accountScope,
-    assignedBusinesses: String(doc.assignedBusinesses || 'ALL'),
-    permissionsJson: String(doc.permissionsJson || '{}'),
-    status: doc.status,
-    mfaEnabled: Boolean(doc.mfaEnabled),
-    lastLoginAt: String(doc.lastLoginAt || ''),
-    phone: doc.phone ? String(doc.phone) : undefined,
-    photoUrl: doc.photoUrl ? String(doc.photoUrl) : undefined,
-    nidNumber: doc.nidNumber ? String(doc.nidNumber) : undefined,
-    designation: doc.designation ? String(doc.designation) : undefined,
-    address: doc.address ? String(doc.address) : undefined,
-    emergencyContact: doc.emergencyContact ? String(doc.emergencyContact) : undefined,
+    user: {
+      id: String(doc._id),
+      uid: String(doc.uid || doc._id),
+      ownerId: String(doc.ownerId),
+      email: String(doc.email),
+      displayName: String(doc.displayName),
+      role: doc.role as UserRole,
+      accountScope,
+      assignedBusinesses: String(doc.assignedBusinesses || 'ALL'),
+      permissionsJson: String(doc.permissionsJson || '{}'),
+      status: doc.status,
+      mfaEnabled: Boolean(doc.mfaEnabled),
+      lastLoginAt: String(doc.lastLoginAt || ''),
+      phone: doc.phone ? String(doc.phone) : undefined,
+      photoUrl: doc.photoUrl ? String(doc.photoUrl) : undefined,
+      nidNumber: doc.nidNumber ? String(doc.nidNumber) : undefined,
+      designation: doc.designation ? String(doc.designation) : undefined,
+      address: doc.address ? String(doc.address) : undefined,
+      emergencyContact: doc.emergencyContact ? String(doc.emergencyContact) : undefined,
+    },
+    tenantDoc,
   };
+}
+
+export async function getSessionUser(): Promise<AuthenticatedErpUser | null> {
+  const res = await getSessionUserWithTenant({ skipPhoto: false });
+  return res ? res.user : null;
 }
 
 export function buildSessionCookieOptions(maxAgeSeconds = 60 * 60 * 24 * 7) {

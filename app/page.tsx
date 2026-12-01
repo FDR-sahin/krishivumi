@@ -732,6 +732,70 @@ export default function AgroErpApp() {
       return [{ ...item, id } as T, ...prev];
     };
 
+    const replaceByTempId = <T extends { id?: string }>(
+      prev: T[],
+      tempId: string,
+      item: Record<string, any>
+    ): T[] => {
+      const realId = String(item.id || item._id || tempId);
+      const filtered = prev.filter((x) => x.id !== tempId && x.id !== realId);
+      const existing = prev.find((x) => x.id === tempId || x.id === realId);
+      return [{ ...(existing || {}), ...item, id: realId } as T, ...filtered];
+    };
+
+    const applyCollectionPatch = (
+      collection: ErpOptimisticPatch['collection'],
+      mode: 'upsert' | 'replaceId' | 'delete',
+      itemOrId: Record<string, any> | string,
+      tempId?: string
+    ) => {
+      const applyUpsert = <T extends { id?: string }>(prev: T[]) =>
+        mode === 'delete'
+          ? prev.filter((x) => x.id !== String(itemOrId))
+          : mode === 'replaceId' && tempId
+          ? replaceByTempId(prev, tempId, itemOrId as Record<string, any>)
+          : upsertById(prev, itemOrId as Record<string, any>);
+
+      switch (collection) {
+        case 'transportOps':
+          setTransportOps(applyUpsert);
+          break;
+        case 'poultryBatches':
+          setPoultryBatches(applyUpsert);
+          break;
+        case 'livestockRecords':
+          setLivestockRecords(applyUpsert);
+          break;
+        case 'fishCycles':
+          setFishCycles(applyUpsert);
+          break;
+        case 'stakeholders':
+          setStakeholders(applyUpsert);
+          break;
+        case 'journalEntries':
+          setJournalEntries(applyUpsert);
+          break;
+        case 'inventoryItems':
+          setInventoryItems(applyUpsert);
+          break;
+        case 'stockMovements':
+          setStockMovements(applyUpsert);
+          break;
+        case 'businesses':
+          setBusinesses(applyUpsert);
+          break;
+        case 'erpUsers':
+          setErpUsers(applyUpsert);
+          break;
+        case 'accounts':
+          setAccounts(applyUpsert);
+          break;
+        case 'notifications':
+          setNotifications(applyUpsert);
+          break;
+      }
+    };
+
     const unsubscribePatch = subscribeErpOptimisticPatch((patch: ErpOptimisticPatch) => {
       if (!active) return;
       if (patch.op === 'balanceDelta') {
@@ -745,62 +809,15 @@ export default function AgroErpApp() {
         return;
       }
       if (patch.op === 'delete') {
-        const targetId = patch.id;
-        switch (patch.collection) {
-          case 'transportOps':
-            setTransportOps((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'poultryBatches':
-            setPoultryBatches((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'livestockRecords':
-            setLivestockRecords((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'fishCycles':
-            setFishCycles((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'stakeholders':
-            setStakeholders((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'journalEntries':
-            setJournalEntries((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'inventoryItems':
-            setInventoryItems((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-          case 'erpUsers':
-            setErpUsers((prev) => prev.filter((x) => x.id !== targetId));
-            break;
-        }
+        applyCollectionPatch(patch.collection, 'delete', patch.id);
+        return;
+      }
+      if (patch.op === 'replaceId') {
+        applyCollectionPatch(patch.collection, 'replaceId', patch.item, patch.tempId);
         return;
       }
       if (patch.op === 'upsert') {
-        switch (patch.collection) {
-          case 'transportOps':
-            setTransportOps((prev) => upsertById(prev, patch.item));
-            break;
-          case 'poultryBatches':
-            setPoultryBatches((prev) => upsertById(prev, patch.item));
-            break;
-          case 'livestockRecords':
-            setLivestockRecords((prev) => upsertById(prev, patch.item));
-            break;
-          case 'fishCycles':
-            setFishCycles((prev) => upsertById(prev, patch.item));
-            break;
-          case 'stakeholders':
-            setStakeholders((prev) => upsertById(prev, patch.item));
-            break;
-          case 'journalEntries':
-            setJournalEntries((prev) => upsertById(prev, patch.item));
-            break;
-          case 'inventoryItems':
-            setInventoryItems((prev) => upsertById(prev, patch.item));
-            break;
-          case 'businesses':
-            setBusinesses((prev) => upsertById(prev, patch.item));
-            break;
-        }
+        applyCollectionPatch(patch.collection, 'upsert', patch.item);
       }
     });
 
