@@ -3071,6 +3071,18 @@ export default function TransportManagementModule({
         ownerId,
         actorEmail
       );
+      setNewVehReg('');
+      setNewVehName('');
+      setNewVehCode(`TRK-${Date.now().toString().slice(-4)}`);
+      setNewVehEngineNo('');
+      setNewVehChassisNo('');
+      setNewVehBrand('');
+      setNewVehModel('');
+      setNewVehDriver('');
+      setNewVehDriverPhone('');
+      setNewVehCapacityTons(0);
+      setNewVehPurchasePrice(0);
+      setNewVehOdometer(0);
       setShowAddVehicleModal(false);
       triggerGlobalToast(
         `Vehicle ${newVehReg} registered successfully!`,
@@ -3377,6 +3389,7 @@ export default function TransportManagementModule({
         );
       }
 
+      setCustPayAmount(0);
       setShowSettlePaymentModal(false);
       setTargetTripForPayment(null);
       triggerGlobalToast(
@@ -3465,6 +3478,10 @@ export default function TransportManagementModule({
         );
       }
 
+      setFuelLitres(0);
+      setFuelOdometer(0);
+      setFuelRemarks('');
+      setFuelImageUrl('');
       setShowAddFuelModal(false);
       triggerGlobalToast(
 `Fuel logged: ${fuelLitres}L (৳${fuelTotal}) for ${fuelTruckReg}!`,
@@ -3553,6 +3570,13 @@ export default function TransportManagementModule({
         );
       }
 
+      setSrvProblem('');
+      setSrvParts('');
+      setSrvTyreBatterySerial('');
+      setSrvPartsCost(0);
+      setSrvLabourCost(0);
+      setSrvOtherCost(0);
+      setSrvImageUrl('');
       setShowAddServiceModal(false);
       triggerGlobalToast(
         bn
@@ -3602,6 +3626,8 @@ export default function TransportManagementModule({
         );
       }
 
+      setDrvPayAmount(0);
+      setDrvPayNote('');
       setShowAddDriverModal(false);
       triggerGlobalToast(
         bn
@@ -3673,6 +3699,12 @@ export default function TransportManagementModule({
         triggerGlobalToast('New Garments contract created successfully!', 'success');
       }
 
+      setGarmentsClientName('');
+      setGarmentsLocation('');
+      setGarmentsContactPerson('');
+      setGarmentsContactPhone('');
+      setGarmentsAssignedTrucks([]);
+      setGarmentsRemarks('');
       setShowAddGarmentsModal(false);
       setEditingGarmentsContract(null);
     } catch (err: any) {
@@ -3927,6 +3959,11 @@ export default function TransportManagementModule({
       }
 
       triggerGlobalToast(`Trip ${tripChallan} dispatched successfully for ${contract?.clientName || 'Garments'}! Order: ${tripOrder}. Truck is now On Trip. 🚚`, 'success');
+      setQuickDispatchAdvance(0);
+      setQuickDispatchDemurrage(0);
+      setQuickDispatchDemurrageDays(0);
+      setQuickDispatchDriverDelayKhoraki(0);
+      setQuickDispatchKhoraki(0);
       setShowQuickGarmentsDispatchModal(false);
     } catch (err: any) {
       triggerGlobalToast(err?.message || 'Error dispatching trip', 'info');
@@ -4114,6 +4151,8 @@ export default function TransportManagementModule({
       }
 
       triggerGlobalToast(`Successfully collected ৳${clientBillPayAmount.toLocaleString()} monthly bill from ${companyName}!`, 'success');
+      setClientBillPayAmount(0);
+      setClientBillNotes('');
       setShowCollectClientBillModal(false);
       setTargetClientForBill(null);
     } catch (err: any) {
@@ -6588,7 +6627,6 @@ export default function TransportManagementModule({
                                   itemName: t.tripOrVehicleCode,
                                   onConfirm: async () => {
                                     await deleteTransportOp(t.id);
-                                    triggerGlobalToast('Deleted', 'delete');
                                   },
                                 });
                               }}
@@ -8074,8 +8112,13 @@ export default function TransportManagementModule({
                 <button type="button" onClick={() => setShowAddVehicleModal(false)} className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">
                   Cancel
                 </button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-                  Register Truck
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isSubmitting ? 'Registering...' : 'Register Truck'}</span>
                 </button>
               </div>
             </form>
@@ -8204,8 +8247,13 @@ export default function TransportManagementModule({
                 <button type="button" onClick={() => setShowAddFuelModal(false)} className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">
                   Cancel
                 </button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">
-                  Save Fuel
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isSubmitting ? 'Saving...' : 'Save Fuel'}</span>
                 </button>
               </div>
             </form>
@@ -8414,8 +8462,13 @@ export default function TransportManagementModule({
                 <button type="button" onClick={() => setShowAddServiceModal(false)} className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">
                   Cancel
                 </button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700">
-                  Save Service
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isSubmitting ? 'Saving...' : 'Save Service'}</span>
                 </button>
               </div>
             </form>
@@ -8513,8 +8566,13 @@ export default function TransportManagementModule({
                 <button type="button" onClick={() => setShowAddDriverModal(false)} className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">
                   Cancel
                 </button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold hover:bg-purple-700">
-                  Confirm Payment
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold hover:bg-purple-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isSubmitting ? 'Processing...' : 'Confirm Payment'}</span>
                 </button>
               </div>
             </form>
@@ -8588,8 +8646,13 @@ export default function TransportManagementModule({
                 <button type="button" onClick={() => setShowSettlePaymentModal(false)} className="px-3.5 py-1.5 rounded-lg bg-slate-100 text-xs font-semibold">
                   Cancel
                 </button>
-                <button type="submit" disabled={isSubmitting} className="px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-                  Confirm Collection
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
+                >
+                  {isSubmitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isSubmitting ? 'Collecting...' : 'Confirm Collection'}</span>
                 </button>
               </div>
             </form>

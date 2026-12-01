@@ -313,6 +313,8 @@ export default function CentralAccountingAndInventoryView({
   const [trAmount, setTrAmount] = useState<number>(25000);
   const [trNote, setTrNote] = useState<string>('');
   const [isTransferring, setIsTransferring] = useState(false);
+  const [isPostingVoucher, setIsPostingVoucher] = useState(false);
+  const [isCreatingInv, setIsCreatingInv] = useState(false);
 
   const [showNewAccountModal, setShowNewAccountModal] = useState(false);
   const [newAccName, setNewAccName] = useState('');
@@ -715,9 +717,7 @@ export default function CentralAccountingAndInventoryView({
   );
 
   const showNotice = (msg: string) => {
-    setToastMsg(msg);
     setErrorMsg(null);
-    setTimeout(() => setToastMsg(null), 2000);
     triggerGlobalToast(msg, 'success');
   };
 
@@ -1105,26 +1105,38 @@ export default function CentralAccountingAndInventoryView({
       counterpartyName: vCounterparty,
     };
 
-    const res = await fetch('/api/erp/validate', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        entityType: 'journal_entry',
-        payload,
-        userRole,
-      }),
-    });
-    const check = await res.json();
-    if (!res.ok || !check.ok) {
-      setErrorMsg(check.error || 'Failed validation');
-      return;
-    }
+    setIsPostingVoucher(true);
+    try {
+      const res = await fetch('/api/erp/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          entityType: 'journal_entry',
+          payload,
+          userRole,
+        }),
+      });
+      const check = await res.json();
+      if (!res.ok || !check.ok) {
+        setErrorMsg(check.error || 'Failed validation');
+        return;
+      }
 
-    await postDoubleEntryTransaction(payload, accounts, ownerId, actorEmail);
-    setShowVoucherModal(false);
-    showNotice(
-      `Voucher ${payload.referenceNo} (${formatBDT(payload.amount)}) saved successfully!`
-    );
+      await postDoubleEntryTransaction(payload, accounts, ownerId, actorEmail);
+      setShowVoucherModal(false);
+      setVCategory('');
+      setVDesc('');
+      setVAmount(0);
+      setVDueAmount(0);
+      setVCounterparty('');
+      showNotice(
+        `Voucher ${payload.referenceNo} (${formatBDT(payload.amount)}) saved successfully!`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Error posting entry.');
+    } finally {
+      setIsPostingVoucher(false);
+    }
   };
 
   const treasuryWallets = accounts.filter(
@@ -1166,6 +1178,8 @@ export default function CentralAccountingAndInventoryView({
       });
       const accName = treasuryWallets.find((w) => w.id === depAccountId)?.name || 'Account';
       setShowDepositModal(false);
+      setDepAmount(0);
+      setDepNote('');
       showNotice(`${formatBDT(Number(depAmount))} deposited successfully to ${accName}!`);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error depositing funds.');
@@ -1213,6 +1227,8 @@ export default function CentralAccountingAndInventoryView({
         actorEmail
       );
       setShowTransferModal(false);
+      setTrAmount(0);
+      setTrNote('');
       showNotice(
         `Transferred ${formatBDT(Number(trAmount))} from ${fromAcc.name} to ${toAcc.name}!`
       );
@@ -1261,29 +1277,42 @@ export default function CentralAccountingAndInventoryView({
 
   const handleCreateInventory = async (e: React.FormEvent) => {
     e.preventDefault();
-    const biz = businesses.find((b) => b.id === invBizId);
-    await createInventoryItemWithMovement(
-      {
-        sku: invSku,
-        barcode: `894${Date.now().toString().slice(-10)}`,
-        name: invName,
-        category: invCat,
-        businessId: invBizId,
-        businessName: biz ? biz.name : 'Central Warehouse',
-        warehouse: invWarehouse,
-        unit: invUnit,
-        quantity: Number(invQty),
-        reorderLevel: Number(invReorder),
-        unitCost: Number(invCost),
-        sellingPrice: Number(invPrice),
-        expiryDate: invExpiry,
-        supplierName: invSupplier,
-      },
-      ownerId,
-      actorEmail
-    );
-    setShowInvModal(false);
-    showNotice(`Created SKU ${invSku} (${invName}) with opening stock movement.`);
+    setIsCreatingInv(true);
+    try {
+      const biz = businesses.find((b) => b.id === invBizId);
+      await createInventoryItemWithMovement(
+        {
+          sku: invSku,
+          barcode: `894${Date.now().toString().slice(-10)}`,
+          name: invName,
+          category: invCat,
+          businessId: invBizId,
+          businessName: biz ? biz.name : 'Central Warehouse',
+          warehouse: invWarehouse,
+          unit: invUnit,
+          quantity: Number(invQty),
+          reorderLevel: Number(invReorder),
+          unitCost: Number(invCost),
+          sellingPrice: Number(invPrice),
+          expiryDate: invExpiry,
+          supplierName: invSupplier,
+        },
+        ownerId,
+        actorEmail
+      );
+      setShowInvModal(false);
+      setInvSku(`SKU-${Date.now().toString().slice(-4)}`);
+      setInvName('');
+      setInvQty(0);
+      setInvCost(0);
+      setInvPrice(0);
+      setInvSupplier('');
+      showNotice(`Created SKU ${invSku} (${invName}) with opening stock movement.`);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed creating inventory item.');
+    } finally {
+      setIsCreatingInv(false);
+    }
   };
 
   const handleCreateOrUpdateStakeholder = async (e: React.FormEvent) => {
@@ -1337,6 +1366,11 @@ export default function CentralAccountingAndInventoryView({
       setShowStkModal(false);
       setEditingStakeholder(null);
       setStkName('');
+      setStkPhone('');
+      setStkEmail('');
+      setStkAddress('');
+      setStkRoleCat('');
+      setStkSalaryOrLimit(0);
       setStkBalance(0);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Error saving stakeholder.');
@@ -3226,10 +3260,6 @@ export default function CentralAccountingAndInventoryView({
                                         itemName: `${u.displayName} (${u.email})`,
                                         onConfirm: async () => {
                                           await deleteErpUserAccount(u, actorEmail);
-                                          triggerGlobalToast(
-                                            `User "${u.displayName}" deleted successfully!`,
-                                            'delete'
-                                          );
                                         },
                                       });
                                     }}
@@ -4227,9 +4257,11 @@ export default function CentralAccountingAndInventoryView({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700"
+                  disabled={isPostingVoucher}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
                 >
-                  হিসাব সেভ করুন
+                  {isPostingVoucher && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isPostingVoucher ? 'Saving...' : 'হিসাব সেভ করুন'}</span>
                 </button>
               </div>
             </form>
@@ -4518,9 +4550,11 @@ export default function CentralAccountingAndInventoryView({
               <div className="flex justify-end gap-2 pt-3">
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700"
+                  disabled={isCreatingInv}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-60 cursor-pointer"
                 >
-                  Save SKU & Opening Stock
+                  {isCreatingInv && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isCreatingInv ? 'Saving...' : 'Save SKU & Opening Stock'}</span>
                 </button>
               </div>
             </form>

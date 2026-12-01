@@ -107,7 +107,6 @@ export default function LivestockManagementModule({
 }: LivestockManagementModuleProps) {
   const bn = false;
   const notify = (msg: string) => {
-    onNotify(msg);
     triggerGlobalToast(msg, 'success');
   };
   const isCattle = species === 'cattle';
@@ -1034,13 +1033,6 @@ export default function LivestockManagementModule({
                       setIsSubmitting(true);
                       try {
                         await deleteLivestockAnimal(selectedAnimal.id);
-                        triggerGlobalToast(
-                          `${selectedAnimal.animalTag} deleted!`,
-                          'delete'
-                        );
-                        onNotify(`${selectedAnimal.animalTag} record deleted!`);
-                      } catch (err: any) {
-                        triggerGlobalToast(err?.message || 'Delete failed', 'info');
                       } finally {
                         setIsSubmitting(false);
                       }

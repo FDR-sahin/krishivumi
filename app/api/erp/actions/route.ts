@@ -283,8 +283,7 @@ export async function POST(req: NextRequest) {
         }
         const amount = Math.max(0, Number(input.amount) || 0);
         const entryId = cleanId('je');
-
-        await db.collection('journal_entries').insertOne({
+        const entryDoc = {
           _id: entryId,
           referenceNo: cap(input.referenceNo || `JV-${Date.now().toString().slice(-6)}`, 64),
           date: cap(input.date, 32),
@@ -311,49 +310,73 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
+        };
 
-        const debitAcc = await db
-          .collection('accounts')
-          .findOne({ _id: cap(input.debitAccountId, 128) as unknown as never, ownerId });
-        const creditAcc = await db
-          .collection('accounts')
-          .findOne({ _id: cap(input.creditAccountId, 128) as unknown as never, ownerId });
+        const [debitAcc, creditAcc] = await Promise.all([
+          db.collection('accounts').findOne({ _id: cap(input.debitAccountId, 128) as unknown as never, ownerId }),
+          db.collection('accounts').findOne({ _id: cap(input.creditAccountId, 128) as unknown as never, ownerId }),
+        ]);
+
+        let debitDelta = 0;
+        let creditDelta = 0;
+        const dbTasks: Promise<unknown>[] = [
+          db.collection('journal_entries').insertOne(entryDoc as unknown as never),
+          writeAuditLog({
+            action: 'POST_JOURNAL_ENTRY',
+            module: 'Central Accounting',
+            businessId: bizId,
+            details: `Posted ${String(input.transactionType).toUpperCase()} (${input.referenceNo}) for BDT ${amount}: DR ${input.debitAccountName} / CR ${input.creditAccountName}`,
+            severity: 'info',
+            actorEmail,
+            ownerId,
+          }),
+        ];
 
         if (debitAcc) {
           const isDebitNormal =
             debitAcc.accountType === 'asset' || debitAcc.accountType === 'expense';
-          const delta = isDebitNormal ? amount : -amount;
-          await db
-            .collection('accounts')
-            .updateOne(
-              { _id: debitAcc._id },
-              { $set: { balance: Number(debitAcc.balance) + delta, updatedAt: now } }
-            );
+          debitDelta = isDebitNormal ? amount : -amount;
+          dbTasks.push(
+            db
+              .collection('accounts')
+              .updateOne(
+                { _id: debitAcc._id },
+                { $set: { balance: Number(debitAcc.balance) + debitDelta, updatedAt: now } }
+              )
+          );
         }
 
         if (creditAcc) {
           const isDebitNormal =
             creditAcc.accountType === 'asset' || creditAcc.accountType === 'expense';
-          const delta = isDebitNormal ? -amount : amount;
-          await db
-            .collection('accounts')
-            .updateOne(
-              { _id: creditAcc._id },
-              { $set: { balance: Number(creditAcc.balance) + delta, updatedAt: now } }
-            );
+          creditDelta = isDebitNormal ? -amount : amount;
+          dbTasks.push(
+            db
+              .collection('accounts')
+              .updateOne(
+                { _id: creditAcc._id },
+                { $set: { balance: Number(creditAcc.balance) + creditDelta, updatedAt: now } }
+              )
+          );
         }
 
-        await writeAuditLog({
-          action: 'POST_JOURNAL_ENTRY',
-          module: 'Central Accounting',
-          businessId: bizId,
-          details: `Posted ${String(input.transactionType).toUpperCase()} (${input.referenceNo}) for BDT ${amount}: DR ${input.debitAccountName} / CR ${input.creditAccountName}`,
-          severity: 'info',
-          actorEmail,
-          ownerId,
+        await Promise.all(dbTasks);
+        const { _id: _jeOmit, ...entryRest } = entryDoc;
+        return NextResponse.json({
+          ok: true,
+          result: {
+            entry: {
+              ...entryRest,
+              id: entryId,
+              createdAt: now.toISOString(),
+              updatedAt: now.toISOString(),
+            },
+            debitAccountId: debitAcc ? String(debitAcc._id) : undefined,
+            creditAccountId: creditAcc ? String(creditAcc._id) : undefined,
+            debitDelta,
+            creditDelta,
+          },
         });
-        return NextResponse.json({ ok: true });
       }
 
       case 'reversePostedJournalEntry': {
@@ -584,7 +607,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
         const id = cleanId('poultry');
-        await db.collection('poultry_batches').insertOne({
+        const poultryDoc = {
           ...input,
           _id: id,
           batchCode: cap(input.batchCode, 40),
@@ -597,17 +620,20 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
-
-        await writeAuditLog({
-          action: 'CREATE_POULTRY_BATCH',
-          module: 'Poultry Management',
-          businessId: bizId,
-          details: `Created poultry batch ${input.batchCode} (${input.chickenType}, ${input.initialQuantity} birds)`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        };
+        await Promise.all([
+          db.collection('poultry_batches').insertOne(poultryDoc as unknown as never),
+          writeAuditLog({
+            action: 'CREATE_POULTRY_BATCH',
+            module: 'Poultry Management',
+            businessId: bizId,
+            details: `Created poultry batch ${input.batchCode} (${input.chickenType}, ${input.initialQuantity} birds)`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _pOmit, ...pRest } = poultryDoc;
+        return NextResponse.json({ ok: true, result: { ...pRest, id } });
       }
 
       case 'updatePoultryBatchDailyRecord': {
@@ -622,43 +648,41 @@ export async function POST(req: NextRequest) {
         if (!checkBusinessAccess(String(existing.businessId))) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
-        await db.collection('poultry_batches').updateOne(
-          { _id: existing._id },
-          {
-            $set: {
-              mortalityCount: updates.mortalityCount ?? existing.mortalityCount,
-              sickBirdsCount: updates.sickBirdsCount ?? existing.sickBirdsCount,
-              soldBirdsCount: updates.soldBirdsCount ?? existing.soldBirdsCount,
-              starterFeedKg: updates.starterFeedKg ?? existing.starterFeedKg,
-              growerFeedKg: updates.growerFeedKg ?? existing.growerFeedKg,
-              finisherFeedKg: updates.finisherFeedKg ?? existing.finisherFeedKg,
-              feedCost: updates.feedCost ?? existing.feedCost,
-              medicineCost: updates.medicineCost ?? existing.medicineCost,
-              labourAndUtilityCost: updates.labourAndUtilityCost ?? existing.labourAndUtilityCost,
-              otherExpense: updates.otherExpense ?? existing.otherExpense,
-              totalSoldKg: updates.totalSoldKg ?? existing.totalSoldKg,
-              gradeBreakdown: cap(updates.gradeBreakdown ?? existing.gradeBreakdown, 200),
-              pricePerKg: updates.pricePerKg ?? existing.pricePerKg,
-              totalSalesRevenue: updates.totalSalesRevenue ?? existing.totalSalesRevenue,
-              outstandingDue: updates.outstandingDue ?? existing.outstandingDue,
-              vaccineScheduleNotes: cap(
-                updates.vaccineScheduleNotes ?? existing.vaccineScheduleNotes,
-                300
-              ),
-              status: updates.status ?? existing.status,
-              updatedAt: now,
-            },
-          }
-        );
-        await writeAuditLog({
-          action: 'UPDATE_POULTRY_BATCH',
-          module: 'Poultry Management',
-          businessId: String(existing.businessId),
-          details: `Updated batch ${existing.batchCode} operational metrics`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        const poultrySet = {
+          mortalityCount: updates.mortalityCount ?? existing.mortalityCount,
+          sickBirdsCount: updates.sickBirdsCount ?? existing.sickBirdsCount,
+          soldBirdsCount: updates.soldBirdsCount ?? existing.soldBirdsCount,
+          starterFeedKg: updates.starterFeedKg ?? existing.starterFeedKg,
+          growerFeedKg: updates.growerFeedKg ?? existing.growerFeedKg,
+          finisherFeedKg: updates.finisherFeedKg ?? existing.finisherFeedKg,
+          feedCost: updates.feedCost ?? existing.feedCost,
+          medicineCost: updates.medicineCost ?? existing.medicineCost,
+          labourAndUtilityCost: updates.labourAndUtilityCost ?? existing.labourAndUtilityCost,
+          otherExpense: updates.otherExpense ?? existing.otherExpense,
+          totalSoldKg: updates.totalSoldKg ?? existing.totalSoldKg,
+          gradeBreakdown: cap(updates.gradeBreakdown ?? existing.gradeBreakdown, 200),
+          pricePerKg: updates.pricePerKg ?? existing.pricePerKg,
+          totalSalesRevenue: updates.totalSalesRevenue ?? existing.totalSalesRevenue,
+          outstandingDue: updates.outstandingDue ?? existing.outstandingDue,
+          vaccineScheduleNotes: cap(
+            updates.vaccineScheduleNotes ?? existing.vaccineScheduleNotes,
+            300
+          ),
+          status: updates.status ?? existing.status,
+          updatedAt: now,
+        };
+        await Promise.all([
+          db.collection('poultry_batches').updateOne({ _id: existing._id }, { $set: poultrySet }),
+          writeAuditLog({
+            action: 'UPDATE_POULTRY_BATCH',
+            module: 'Poultry Management',
+            businessId: String(existing.businessId),
+            details: `Updated batch ${existing.batchCode} operational metrics`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        return NextResponse.json({ ok: true, result: { ...existing, ...poultrySet, id: String(existing._id) } });
       }
 
       case 'createLivestockAnimalRecord': {
@@ -671,7 +695,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
         const id = cleanId('live');
-        await db.collection('livestock_records').insertOne({
+        const liveDoc = {
           ...input,
           _id: id,
           animalTag: cap(input.animalTag, 40),
@@ -685,17 +709,20 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
-
-        await writeAuditLog({
-          action: `CREATE_${species.toUpperCase()}_RECORD`,
-          module: species === 'cattle' ? 'Cattle Management' : 'Goat Management',
-          businessId: bizId,
-          details: `Registered ${species} tag ${input.animalTag} (${input.breed})`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        };
+        await Promise.all([
+          db.collection('livestock_records').insertOne(liveDoc as unknown as never),
+          writeAuditLog({
+            action: `CREATE_${species.toUpperCase()}_RECORD`,
+            module: species === 'cattle' ? 'Cattle Management' : 'Goat Management',
+            businessId: bizId,
+            details: `Registered ${species} tag ${input.animalTag} (${input.breed})`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _lOmit, ...lRest } = liveDoc;
+        return NextResponse.json({ ok: true, result: { ...lRest, id } });
       }
 
       case 'updateLivestockAnimalRecord': {
@@ -710,41 +737,39 @@ export async function POST(req: NextRequest) {
         if (!checkBusinessAccess(String(existing.businessId))) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
-        await db.collection('livestock_records').updateOne(
-          { _id: existing._id },
-          {
-            $set: {
-              ageMonths: updates.ageMonths ?? existing.ageMonths,
-              currentWeightKg: updates.currentWeightKg ?? existing.currentWeightKg,
-              healthStatus: updates.healthStatus ?? existing.healthStatus,
-              feedCost: updates.feedCost ?? existing.feedCost,
-              medicineAndVetCost: updates.medicineAndVetCost ?? existing.medicineAndVetCost,
-              vaccinationHistory: cap(
-                updates.vaccinationHistory ?? existing.vaccinationHistory,
-                300
-              ),
-              breedingAndOffspringNotes: cap(
-                updates.breedingAndOffspringNotes ?? existing.breedingAndOffspringNotes,
-                300
-              ),
-              totalMilkLiters: updates.totalMilkLiters ?? existing.totalMilkLiters,
-              milkSalesRevenue: updates.milkSalesRevenue ?? existing.milkSalesRevenue,
-              animalSalePrice: updates.animalSalePrice ?? existing.animalSalePrice,
-              status: updates.status ?? existing.status,
-              updatedAt: now,
-            },
-          }
-        );
+        const liveSet = {
+          ageMonths: updates.ageMonths ?? existing.ageMonths,
+          currentWeightKg: updates.currentWeightKg ?? existing.currentWeightKg,
+          healthStatus: updates.healthStatus ?? existing.healthStatus,
+          feedCost: updates.feedCost ?? existing.feedCost,
+          medicineAndVetCost: updates.medicineAndVetCost ?? existing.medicineAndVetCost,
+          vaccinationHistory: cap(
+            updates.vaccinationHistory ?? existing.vaccinationHistory,
+            300
+          ),
+          breedingAndOffspringNotes: cap(
+            updates.breedingAndOffspringNotes ?? existing.breedingAndOffspringNotes,
+            300
+          ),
+          totalMilkLiters: updates.totalMilkLiters ?? existing.totalMilkLiters,
+          milkSalesRevenue: updates.milkSalesRevenue ?? existing.milkSalesRevenue,
+          animalSalePrice: updates.animalSalePrice ?? existing.animalSalePrice,
+          status: updates.status ?? existing.status,
+          updatedAt: now,
+        };
         const species = String(existing.species || 'cattle');
-        await writeAuditLog({
-          action: `UPDATE_${species.toUpperCase()}_RECORD`,
-          module: species === 'cattle' ? 'Cattle Management' : 'Goat Management',
-          businessId: String(existing.businessId),
-          details: `Updated ${existing.animalTag} weight/milk/health profile`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        await Promise.all([
+          db.collection('livestock_records').updateOne({ _id: existing._id }, { $set: liveSet }),
+          writeAuditLog({
+            action: `UPDATE_${species.toUpperCase()}_RECORD`,
+            module: species === 'cattle' ? 'Cattle Management' : 'Goat Management',
+            businessId: String(existing.businessId),
+            details: `Updated ${existing.animalTag} weight/milk/health profile`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        return NextResponse.json({ ok: true, result: { ...existing, ...liveSet, id: String(existing._id) } });
       }
 
       case 'createFishCycleRecord': {
@@ -756,7 +781,7 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
         const id = cleanId('fish');
-        await db.collection('fish_cycles').insertOne({
+        const fishDoc = {
           ...input,
           _id: id,
           cycleCode: cap(input.cycleCode, 40),
@@ -771,17 +796,20 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
-
-        await writeAuditLog({
-          action: 'CREATE_FISH_CYCLE',
-          module: 'Fish Management',
-          businessId: bizId,
-          details: `Started aquaculture cycle ${input.cycleCode} in ${input.pondName} (${input.fishSpecies})`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true });
+        };
+        await Promise.all([
+          db.collection('fish_cycles').insertOne(fishDoc as unknown as never),
+          writeAuditLog({
+            action: 'CREATE_FISH_CYCLE',
+            module: 'Fish Management',
+            businessId: bizId,
+            details: `Started aquaculture cycle ${input.cycleCode} in ${input.pondName} (${input.fishSpecies})`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _fOmit, ...fRest } = fishDoc;
+        return NextResponse.json({ ok: true, result: { ...fRest, id } });
       }
 
       case 'updateFishCycleRecord': {
@@ -850,7 +878,7 @@ export async function POST(req: NextRequest) {
           }
         }
         const id = cleanId('trp');
-        await db.collection('transport_ops').insertOne({
+        const trpDoc = {
           ...input,
           _id: id,
           tripOrVehicleCode: cap(input.tripOrVehicleCode, 40),
@@ -871,17 +899,24 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
+        };
 
-        await writeAuditLog({
-          action: 'CREATE_TRANSPORT_OP',
-          module: 'Transport Management',
-          businessId: bizId,
-          details: `Logged transport record ${input.tripOrVehicleCode} for vehicle ${input.registrationNumber}`,
-          actorEmail,
-          ownerId,
+        await Promise.all([
+          db.collection('transport_ops').insertOne(trpDoc as unknown as never),
+          writeAuditLog({
+            action: 'CREATE_TRANSPORT_OP',
+            module: 'Transport Management',
+            businessId: bizId,
+            details: `Logged transport record ${input.tripOrVehicleCode} for vehicle ${input.registrationNumber}`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _trpOmit, ...trpRest } = trpDoc;
+        return NextResponse.json({
+          ok: true,
+          result: { ...trpRest, id, createdAt: now.toISOString(), updatedAt: now.toISOString() },
         });
-        return NextResponse.json({ ok: true });
       }
 
       case 'updateTransportOpRecord': {
@@ -896,24 +931,29 @@ export async function POST(req: NextRequest) {
         if (!checkBusinessAccess(String(existing.businessId))) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
-        await db.collection('transport_ops').updateOne(
-          { _id: existing._id },
-          {
-            $set: {
-              ...updates,
-              updatedAt: now,
-            },
-          }
-        );
-        await writeAuditLog({
-          action: 'UPDATE_TRANSPORT_OP',
-          module: 'Transport Management',
-          businessId: String(existing.businessId),
-          details: `Updated transport/vehicle ${existing.tripOrVehicleCode} (${existing.registrationNumber})`,
-          actorEmail,
-          ownerId,
+        await Promise.all([
+          db.collection('transport_ops').updateOne(
+            { _id: existing._id },
+            {
+              $set: {
+                ...updates,
+                updatedAt: now,
+              },
+            }
+          ),
+          writeAuditLog({
+            action: 'UPDATE_TRANSPORT_OP',
+            module: 'Transport Management',
+            businessId: String(existing.businessId),
+            details: `Updated transport/vehicle ${existing.tripOrVehicleCode} (${existing.registrationNumber})`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        return NextResponse.json({
+          ok: true,
+          result: { ...existing, ...updates, id: String(existing._id), updatedAt: now.toISOString() },
         });
-        return NextResponse.json({ ok: true });
       }
 
       case 'createStakeholderRecord': {
@@ -944,7 +984,7 @@ export async function POST(req: NextRequest) {
         const joiningDate = cap(input.joiningDate || input.appointedAt || now.toISOString().split('T')[0], 32);
         const salaryEffectiveFrom = cap(input.salaryEffectiveFrom || joiningDate, 32);
 
-        await db.collection('stakeholders').insertOne({
+        const stkDoc = {
           ...input,
           _id: id,
           code: cap(input.code, 40),
@@ -969,17 +1009,21 @@ export async function POST(req: NextRequest) {
           ownerId,
           createdAt: now,
           updatedAt: now,
-        } as unknown as never);
+        };
 
-        await writeAuditLog({
-          action: `CREATE_${stkType.toUpperCase()}`,
-          module: 'Stakeholder & HR',
-          businessId: bizId,
-          details: `Added ${stkType} ${input.name} (${input.code}) appointed by ${sessionUser.displayName || sessionUser.email} (${sessionUser.role})`,
-          actorEmail,
-          ownerId,
-        });
-        return NextResponse.json({ ok: true, result: id });
+        await Promise.all([
+          db.collection('stakeholders').insertOne(stkDoc as unknown as never),
+          writeAuditLog({
+            action: `CREATE_${stkType.toUpperCase()}`,
+            module: 'Stakeholder & HR',
+            businessId: bizId,
+            details: `Added ${stkType} ${input.name} (${input.code}) appointed by ${sessionUser.displayName || sessionUser.email} (${sessionUser.role})`,
+            actorEmail,
+            ownerId,
+          }),
+        ]);
+        const { _id: _stkOmit, ...stkRest } = stkDoc;
+        return NextResponse.json({ ok: true, result: { ...stkRest, id } });
       }
 
       case 'updateStakeholderRecord': {
@@ -1066,109 +1110,121 @@ export async function POST(req: NextRequest) {
 
       case 'deletePoultryBatch': {
         const { batchId } = payload as { batchId: string };
-        await db.collection('poultry_batches').deleteOne({
-          $or: [{ _id: batchId as unknown as never }, { id: batchId }],
-          ownerId,
-        });
-        await writeAuditLog({
-          action: 'DELETE_POULTRY_BATCH',
-          module: 'Poultry Farming',
-          businessId: 'biz-poultry',
-          details: `Deleted poultry batch ${batchId} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('poultry_batches').deleteOne({
+            $or: [{ _id: batchId as unknown as never }, { id: batchId }],
+            ownerId,
+          }),
+          writeAuditLog({
+            action: 'DELETE_POULTRY_BATCH',
+            module: 'Poultry Farming',
+            businessId: 'biz-poultry',
+            details: `Deleted poultry batch ${batchId} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
       case 'deleteLivestockAnimal': {
         const { animalId } = payload as { animalId: string };
-        await db.collection('livestock_records').deleteOne({
-          $or: [{ _id: animalId as unknown as never }, { id: animalId }],
-          ownerId,
-        });
-        await writeAuditLog({
-          action: 'DELETE_LIVESTOCK_ANIMAL',
-          module: 'Livestock Farming',
-          businessId: 'biz-cattle',
-          details: `Deleted livestock animal ${animalId} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('livestock_records').deleteOne({
+            $or: [{ _id: animalId as unknown as never }, { id: animalId }],
+            ownerId,
+          }),
+          writeAuditLog({
+            action: 'DELETE_LIVESTOCK_ANIMAL',
+            module: 'Livestock Farming',
+            businessId: 'biz-cattle',
+            details: `Deleted livestock animal ${animalId} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
       case 'deleteFishCycle': {
         const { cycleId } = payload as { cycleId: string };
-        await db.collection('fish_cycles').deleteOne({
-          $or: [{ _id: cycleId as unknown as never }, { id: cycleId }],
-          ownerId,
-        });
-        await writeAuditLog({
-          action: 'DELETE_FISH_CYCLE',
-          module: 'Fish Aquaculture',
-          businessId: 'biz-fish',
-          details: `Deleted fish pond cycle ${cycleId} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('fish_cycles').deleteOne({
+            $or: [{ _id: cycleId as unknown as never }, { id: cycleId }],
+            ownerId,
+          }),
+          writeAuditLog({
+            action: 'DELETE_FISH_CYCLE',
+            module: 'Fish Aquaculture',
+            businessId: 'biz-fish',
+            details: `Deleted fish pond cycle ${cycleId} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
       case 'deleteTransportOp': {
         const { opId } = payload as { opId: string };
-        await db.collection('transport_ops').deleteOne({
-          $or: [{ _id: opId as unknown as never }, { id: opId }],
-          ownerId,
-        });
-        await writeAuditLog({
-          action: 'DELETE_TRANSPORT_OP',
-          module: 'Fleet Logistics',
-          businessId: 'biz-trans',
-          details: `Deleted transport trip ${opId} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('transport_ops').deleteOne({
+            $or: [{ _id: opId as unknown as never }, { id: opId }],
+            ownerId,
+          }),
+          writeAuditLog({
+            action: 'DELETE_TRANSPORT_OP',
+            module: 'Fleet Logistics',
+            businessId: 'biz-trans',
+            details: `Deleted transport trip ${opId} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
       case 'deleteInventoryItem': {
         const { itemId } = payload as { itemId: string };
-        await db.collection('inventory').deleteOne({
-          $or: [{ _id: itemId as unknown as never }, { id: itemId }],
-          ownerId,
-        });
-        await writeAuditLog({
-          action: 'DELETE_INVENTORY_ITEM',
-          module: 'Inventory Management',
-          businessId: 'ALL',
-          details: `Deleted inventory item ${itemId} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('inventory').deleteOne({
+            $or: [{ _id: itemId as unknown as never }, { id: itemId }],
+            ownerId,
+          }),
+          writeAuditLog({
+            action: 'DELETE_INVENTORY_ITEM',
+            module: 'Inventory Management',
+            businessId: 'ALL',
+            details: `Deleted inventory item ${itemId} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 
       case 'deleteJournalEntry': {
         const { entryId } = payload as { entryId: string };
-        await db.collection('journal_entries').deleteOne({
-          $or: [{ _id: entryId as unknown as never }, { id: entryId }],
-          ownerId,
-        });
-        await writeAuditLog({
-          action: 'DELETE_JOURNAL_ENTRY',
-          module: 'Central Accounting',
-          businessId: 'ALL',
-          details: `Deleted journal entry ${entryId} by ${sessionUser.displayName}`,
-          severity: 'warning',
-          actorEmail,
-          ownerId,
-        });
+        await Promise.all([
+          db.collection('journal_entries').deleteOne({
+            $or: [{ _id: entryId as unknown as never }, { id: entryId }],
+            ownerId,
+          }),
+          writeAuditLog({
+            action: 'DELETE_JOURNAL_ENTRY',
+            module: 'Central Accounting',
+            businessId: 'ALL',
+            details: `Deleted journal entry ${entryId} by ${sessionUser.displayName}`,
+            severity: 'warning',
+            actorEmail,
+            ownerId,
+          }),
+        ]);
         return NextResponse.json({ ok: true });
       }
 

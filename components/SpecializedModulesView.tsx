@@ -417,9 +417,7 @@ export default function SpecializedModulesView({
   );
 
   const notify = (msg: string) => {
-    setStatusMessage(msg);
     triggerGlobalToast(msg, 'success');
-    setTimeout(() => setStatusMessage(null), 2000);
   };
 
   const handleOpenAddStaff = () => {
@@ -485,6 +483,13 @@ export default function SpecializedModulesView({
         actorEmail
       );
       setShowAddStaffModal(false);
+      setStfName('');
+      setStfPhone('');
+      setStfDesignation('');
+      setStfSalary(0);
+      setStfNid('');
+      setStfPhotoUrl('');
+      setStfEmergencyContact('');
       notify(`Staff "${stfName}" successfully hired for ${activeBusiness.name}!`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error adding staff.');
@@ -502,6 +507,8 @@ export default function SpecializedModulesView({
       activeBusiness.managerName = newMgrName.trim();
       if (newMgrPhone.trim()) activeBusiness.contactPhone = newMgrPhone.trim();
       setShowAppointMgrModal(false);
+      setNewMgrName('');
+      setNewMgrPhone('');
       notify(`Appointed "${newMgrName}" as manager for ${activeBusiness.name}!`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error assigning manager.');
@@ -547,6 +554,7 @@ export default function SpecializedModulesView({
         actorEmail
       );
       setSalaryTarget(null);
+      setSalaryPaymentAmount(0);
       notify(`Disbursed ${formatBDT(salaryPaymentAmount)} payroll to ${salaryTarget.name}!`);
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Error disbursing salary.');
@@ -604,6 +612,11 @@ export default function SpecializedModulesView({
         actorEmail
       );
       setShowQuickTxModal(null);
+      setQCategory('');
+      setQDesc('');
+      setQAmount(0);
+      setQDueAmount(0);
+      setQCounterparty('');
       notify(
         `${activeBusiness.name}: ${isSale ? 'Revenue' : 'Expense'} of ${formatBDT(Number(qAmount))} recorded successfully!`
       );
@@ -651,6 +664,15 @@ export default function SpecializedModulesView({
         actorEmail
       );
       setShowAddModal(false);
+      setPBatchCode(`PLT-${Date.now().toString().slice(-4)}`);
+      setPShed('');
+      setPSupplier('');
+      setPInitQty(0);
+      setPPurchaseCost(0);
+      setPFeedCost(0);
+      setPMedCost(0);
+      setPLabourCost(0);
+      setPSalesRev(0);
       notify(`New poultry flock batch (${pBatchCode}) started successfully!`);
     } catch (err) {
       console.error(err);
@@ -693,6 +715,14 @@ export default function SpecializedModulesView({
         actorEmail
       );
       setShowAddModal(false);
+      setLTag(`ANM-${Date.now().toString().slice(-4)}`);
+      setLName('');
+      setLBreed('');
+      setLPurchasePrice(0);
+      setLWeight(0);
+      setLFeedCost(0);
+      setLMilkLiters(0);
+      setLMilkRev(0);
       notify(`New livestock record (${lTag}) registered successfully!`);
     } catch (err) {
       console.error(err);
@@ -733,6 +763,15 @@ export default function SpecializedModulesView({
         actorEmail
       );
       setShowAddModal(false);
+      setFCycleCode(`FSH-${Date.now().toString().slice(-4)}`);
+      setFPondId('');
+      setFPondName('');
+      setFSpecies('');
+      setFArea(0);
+      setFInitQty(0);
+      setFFingerlingCost(0);
+      setFFeedCost(0);
+      setFSalesRev(0);
       notify(`New fish pond cycle (${fPondName}) added successfully!`);
     } catch (err) {
       console.error(err);
@@ -1611,15 +1650,18 @@ export default function SpecializedModulesView({
                 <button
                   type="submit"
                   disabled={isSavingStaff}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 transition-colors shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
                 >
-                  {isSavingStaff
-                    ? bn
-                      ? 'নিয়োগ সম্পন্ন হচ্ছে...'
-                      : 'Hiring...'
-                    : bn
-                    ? 'কর্মী নিয়োগ নিশ্চিত করুন'
-                    : 'Confirm Staff Recruitment'}
+                  {isSavingStaff && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>
+                    {isSavingStaff
+                      ? bn
+                        ? 'নিয়োগ সম্পন্ন হচ্ছে...'
+                        : 'Hiring...'
+                      : bn
+                      ? 'কর্মী নিয়োগ নিশ্চিত করুন'
+                      : 'Confirm Staff Recruitment'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -1700,15 +1742,18 @@ export default function SpecializedModulesView({
                 <button
                   type="submit"
                   disabled={isSavingMgr}
-                  className="px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold disabled:opacity-50 transition-colors shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
                 >
-                  {isSavingMgr
-                    ? bn
-                      ? 'নিয়োগ হচ্ছে...'
-                      : 'Saving...'
-                    : bn
-                    ? 'ম্যানেজার নিয়োগ নিশ্চিত করুন'
-                    : 'Confirm Appointment'}
+                  {isSavingMgr && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>
+                    {isSavingMgr
+                      ? bn
+                        ? 'নিয়োগ হচ্ছে...'
+                        : 'Saving...'
+                      : bn
+                      ? 'ম্যানেজার নিয়োগ নিশ্চিত করুন'
+                      : 'Confirm Appointment'}
+                  </span>
                 </button>
               </div>
             </form>
@@ -1798,15 +1843,18 @@ export default function SpecializedModulesView({
                 <button
                   type="submit"
                   disabled={isPayingSalary}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 transition-colors shadow-xs"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold disabled:opacity-50 transition-colors shadow-xs cursor-pointer"
                 >
-                  {isPayingSalary
-                    ? bn
-                      ? 'পরিশোধ হচ্ছে...'
-                      : 'Processing...'
-                    : bn
-                    ? 'বেতন পরিশোধ নিশ্চিত করুন'
-                    : 'Confirm Salary Payout'}
+                  {isPayingSalary && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>
+                    {isPayingSalary
+                      ? bn
+                        ? 'পরিশোধ হচ্ছে...'
+                        : 'Processing...'
+                      : bn
+                      ? 'বেতন পরিশোধ নিশ্চিত করুন'
+                      : 'Confirm Salary Payout'}
+                  </span>
                 </button>
               </div>
             </form>

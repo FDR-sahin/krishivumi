@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   LayoutDashboard,
   Building2,
@@ -43,6 +43,7 @@ import {
   Sliders,
   CreditCard,
   AlertTriangle,
+  Loader2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -88,6 +89,8 @@ import {
   markNotificationAsRead,
   postDoubleEntryTransaction,
   subscribeErpDataChanged,
+  subscribeErpOptimisticPatch,
+  ErpOptimisticPatch,
 } from '@/lib/erp-service';
 import AddBusinessWizardModal from '@/components/AddBusinessWizardModal';
 import SpecializedModulesView from '@/components/SpecializedModulesView';
@@ -505,7 +508,15 @@ export default function AgroErpApp() {
 
   const bn = false;
 
+  const isBootstrapInFlightRef = useRef(false);
+  const bootstrapQueuedRef = useRef(false);
+
   const loadBootstrapData = useCallback(async () => {
+    if (isBootstrapInFlightRef.current) {
+      bootstrapQueuedRef.current = true;
+      return;
+    }
+    isBootstrapInFlightRef.current = true;
     try {
       const res = await fetch('/api/erp/bootstrap', { cache: 'no-store' });
       if (res.status === 401) {
@@ -641,6 +652,11 @@ export default function AgroErpApp() {
       console.error('MongoDB bootstrap fetch error:', err);
     } finally {
       setSeedingData(false);
+      isBootstrapInFlightRef.current = false;
+      if (bootstrapQueuedRef.current) {
+        bootstrapQueuedRef.current = false;
+        void loadBootstrapData();
+      }
     }
   }, []);
 
@@ -699,9 +715,94 @@ export default function AgroErpApp() {
       if (active) void loadBootstrapData();
     });
 
+    const upsertById = <T extends { id?: string }>(prev: T[], item: Record<string, any>): T[] => {
+      const id = String(item.id || item._id || '');
+      if (!id) return [item as T, ...prev];
+      const idx = prev.findIndex((x) => x.id === id);
+      if (idx >= 0) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], ...item, id } as T;
+        return next;
+      }
+      return [{ ...item, id } as T, ...prev];
+    };
+
+    const unsubscribePatch = subscribeErpOptimisticPatch((patch: ErpOptimisticPatch) => {
+      if (!active) return;
+      if (patch.op === 'balanceDelta') {
+        setAccounts((prev) =>
+          prev.map((a) =>
+            a.id === patch.accountId
+              ? { ...a, balance: Number(a.balance || 0) + patch.delta }
+              : a
+          )
+        );
+        return;
+      }
+      if (patch.op === 'delete') {
+        const targetId = patch.id;
+        switch (patch.collection) {
+          case 'transportOps':
+            setTransportOps((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'poultryBatches':
+            setPoultryBatches((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'livestockRecords':
+            setLivestockRecords((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'fishCycles':
+            setFishCycles((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'stakeholders':
+            setStakeholders((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'journalEntries':
+            setJournalEntries((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'inventoryItems':
+            setInventoryItems((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+          case 'erpUsers':
+            setErpUsers((prev) => prev.filter((x) => x.id !== targetId));
+            break;
+        }
+        return;
+      }
+      if (patch.op === 'upsert') {
+        switch (patch.collection) {
+          case 'transportOps':
+            setTransportOps((prev) => upsertById(prev, patch.item));
+            break;
+          case 'poultryBatches':
+            setPoultryBatches((prev) => upsertById(prev, patch.item));
+            break;
+          case 'livestockRecords':
+            setLivestockRecords((prev) => upsertById(prev, patch.item));
+            break;
+          case 'fishCycles':
+            setFishCycles((prev) => upsertById(prev, patch.item));
+            break;
+          case 'stakeholders':
+            setStakeholders((prev) => upsertById(prev, patch.item));
+            break;
+          case 'journalEntries':
+            setJournalEntries((prev) => upsertById(prev, patch.item));
+            break;
+          case 'inventoryItems':
+            setInventoryItems((prev) => upsertById(prev, patch.item));
+            break;
+          case 'businesses':
+            setBusinesses((prev) => upsertById(prev, patch.item));
+            break;
+        }
+      }
+    });
+
     return () => {
       active = false;
       unsubscribe();
+      unsubscribePatch();
     };
   }, [loadBootstrapData]);
 
@@ -799,12 +900,14 @@ export default function AgroErpApp() {
       );
 
       setDashboardQuickTxModal(null);
+      setQuickCategory('');
+      setQuickAmount(0);
+      setQuickDue(0);
+      setQuickParty('');
       const msg = `${isSale ? 'Revenue' : 'Expense'} of ${formatBDT(Number(quickAmount))} posted to ${
         targetBiz.name
       }.`;
-      setQuickToast(msg);
       triggerGlobalToast(msg, 'success');
-      setTimeout(() => setQuickToast(null), 2000);
     } catch (e) {
       console.error(e);
       triggerGlobalToast(String(e), 'error');
@@ -2918,9 +3021,11 @@ export default function AgroErpApp() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-sm shadow-emerald-600/20"
+                  disabled={isSavingQuickTx}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 disabled:opacity-60 cursor-pointer"
                 >
-                  {bn ? 'হিসাব সংরক্ষণ করুন' : 'Post Entry'}
+                  {isSavingQuickTx && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isSavingQuickTx ? 'Posting...' : bn ? 'হিসাব সংরক্ষণ করুন' : 'Post Entry'}</span>
                 </button>
               </div>
             </form>

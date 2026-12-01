@@ -81,7 +81,6 @@ export default function PoultryManagementModule({
 }: PoultryManagementModuleProps) {
   const bn = false;
   const notify = (msg: string) => {
-    onNotify(msg);
     triggerGlobalToast(msg, 'success');
   };
   const [activeSubTab, setActiveSubTab] = useState<PoultrySubTab>('A_BATCH');
@@ -913,13 +912,6 @@ export default function PoultryManagementModule({
                       setIsSubmitting(true);
                       try {
                         await deletePoultryBatch(selectedBatch.id);
-                        triggerGlobalToast(
-                          bn ? `ব্যাচ ${selectedBatch.batchCode} সফলভাবে ডিলিট করা হয়েছে!` : `Batch ${selectedBatch.batchCode} deleted!`,
-                          'delete'
-                        );
-                        notify(bn ? `ব্যাচ ${selectedBatch.batchCode} ডিলিট সম্পন্ন!` : `Batch deleted!`);
-                      } catch (err: any) {
-                        triggerGlobalToast(err?.message || 'Delete failed', 'info');
                       } finally {
                         setIsSubmitting(false);
                       }

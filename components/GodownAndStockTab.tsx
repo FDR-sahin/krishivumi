@@ -348,7 +348,9 @@ export default function GodownAndStockTab({
     if (!issueItem || issueQty <= 0) return;
 
     if (issueQty > issueItem.quantity) {
-      alert(`Cannot issue ${issueQty} ${issueItem.unit}. Available stock is only ${issueItem.quantity} ${issueItem.unit}.`);
+      if (onShowError) {
+        onShowError(`Cannot issue ${issueQty} ${issueItem.unit}. Available stock is only ${issueItem.quantity} ${issueItem.unit}.`);
+      }
       return;
     }
 
@@ -410,7 +412,9 @@ export default function GodownAndStockTab({
     const dueAmount = totalCost - finalPaid;
 
     if (finalQty <= 0 || finalUnitPrice <= 0) {
-      alert('Valid Quantity and Unit Price greater than 0 are required.');
+      if (onShowError) {
+        onShowError('Valid Quantity and Unit Price greater than 0 are required.');
+      }
       return;
     }
 

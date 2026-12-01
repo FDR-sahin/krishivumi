@@ -134,8 +134,10 @@ export default function GlobalToastAndConfirmModal({ lang = 'en' }: { lang?: 'bn
   const [confirmPayload, setConfirmPayload] = useState<ConfirmDeletePayload | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Listen for Toast events
+  // Listen for Toast events with smart duplicate suppression
   useEffect(() => {
+    const recentMessages = new Map<string, number>();
+
     const handleToastEvent = (e: Event) => {
       const customEvent = e as CustomEvent<{
         message: string;
@@ -144,17 +146,25 @@ export default function GlobalToastAndConfirmModal({ lang = 'en' }: { lang?: 'bn
         durationMs?: number;
       }>;
       const { message, type, title, durationMs = 2000 } = customEvent.detail;
-      const id = 'toast_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const nowMs = Date.now();
+      const dedupeKey = type === 'delete' ? '__delete_toast__' : `${type}:${message.trim()}`;
+      const lastShownAt = recentMessages.get(dedupeKey) || 0;
+      if (nowMs - lastShownAt < 1500) {
+        return; // Suppress duplicate back-to-back toast
+      }
+      recentMessages.set(dedupeKey, nowMs);
+
+      const id = 'toast_' + nowMs + '_' + Math.random().toString(36).slice(2, 6);
       const newToast: ToastItem = {
         id,
         type,
         title,
         message,
-        createdAt: Date.now(),
+        createdAt: nowMs,
         durationMs,
       };
 
-      setToasts((prev) => [newToast, ...prev].slice(0, 5));
+      setToasts((prev) => [newToast, ...prev].slice(0, 2));
       playSound(type);
 
       setTimeout(() => {

@@ -14,6 +14,7 @@ import {
   Wheat,
   Store,
   Plus,
+  Loader2,
 } from 'lucide-react';
 import { BUSINESS_TEMPLATES, BusinessTemplateType } from '@/lib/erp-types';
 import { createDynamicBusiness } from '@/lib/erp-service';
@@ -153,6 +154,12 @@ export default function AddBusinessWizardModal({
       }
 
       const newId = await createDynamicBusiness(payload, ownerId, actorEmail);
+      setName('');
+      setNameBn('');
+      setLocation('');
+      setContactPhone('');
+      setManagerName('');
+      setDescription('');
       onSuccess(newId);
       onClose();
     } catch (err) {
@@ -484,9 +491,9 @@ export default function AddBusinessWizardModal({
             <button
               type="submit"
               disabled={submitting}
-              className="flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors"
+              className="flex items-center gap-2 px-5 py-2 text-xs font-semibold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 disabled:opacity-50 transition-colors cursor-pointer"
             >
-              <Plus className="h-4 w-4" />
+              {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {submitting ? 'Provisioning Business...' : 'Launch Business on Main Dashboard'}
             </button>
           </div>

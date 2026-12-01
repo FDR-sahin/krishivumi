@@ -73,7 +73,6 @@ export default function FishManagementModule({
 }: FishManagementModuleProps) {
   const bn = false;
   const notify = (msg: string) => {
-    onNotify(msg);
     triggerGlobalToast(msg, 'success');
   };
   const [activeSubTab, setActiveSubTab] = useState<FishSubTab>('A_POND_PROFILE');
@@ -557,13 +556,6 @@ export default function FishManagementModule({
                       setIsSubmitting(true);
                       try {
                         await deleteFishCycle(selectedCycle.id);
-                        triggerGlobalToast(
-                          `${selectedCycle.pondId} deleted!`,
-                          'delete'
-                        );
-                        onNotify(`${selectedCycle.pondId} deleted!`);
-                      } catch (err: any) {
-                        triggerGlobalToast(err?.message || 'Delete failed', 'info');
                       } finally {
                         setIsSubmitting(false);
                       }

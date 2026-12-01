@@ -18,6 +18,45 @@ import {
 type ErpListener = () => void;
 const erpListeners = new Set<ErpListener>();
 
+export type ErpOptimisticCollection =
+  | 'businesses'
+  | 'accounts'
+  | 'journalEntries'
+  | 'inventoryItems'
+  | 'stockMovements'
+  | 'stakeholders'
+  | 'poultryBatches'
+  | 'livestockRecords'
+  | 'fishCycles'
+  | 'transportOps'
+  | 'erpUsers'
+  | 'notifications';
+
+export type ErpOptimisticPatch =
+  | { collection: ErpOptimisticCollection; op: 'upsert'; item: Record<string, any> }
+  | { collection: ErpOptimisticCollection; op: 'delete'; id: string }
+  | { collection: 'accounts'; op: 'balanceDelta'; accountId: string; delta: number };
+
+type OptimisticListener = (patch: ErpOptimisticPatch) => void;
+const optimisticListeners = new Set<OptimisticListener>();
+
+export function subscribeErpOptimisticPatch(listener: OptimisticListener): () => void {
+  optimisticListeners.add(listener);
+  return () => {
+    optimisticListeners.delete(listener);
+  };
+}
+
+export function emitErpOptimisticPatch(patch: ErpOptimisticPatch): void {
+  optimisticListeners.forEach((fn) => {
+    try {
+      fn(patch);
+    } catch {
+      // Ignore listener errors
+    }
+  });
+}
+
 export function subscribeErpDataChanged(listener: ErpListener): () => void {
   erpListeners.add(listener);
   return () => {
@@ -36,7 +75,7 @@ export function notifyErpDataChanged(): void {
         // Ignore listener errors
       }
     });
-  }, 150);
+  }, 400);
 }
 
 async function callErpAction<T = void>(
@@ -105,7 +144,32 @@ export async function postDoubleEntryTransaction(
   ownerId: string,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('postDoubleEntryTransaction', { input, accounts, ownerId, actorEmail });
+  const res = await callErpAction<{
+    entry?: ErpJournalEntry;
+    debitAccountId?: string;
+    creditAccountId?: string;
+    debitDelta?: number;
+    creditDelta?: number;
+  } | null>('postDoubleEntryTransaction', { input, accounts, ownerId, actorEmail });
+  if (res?.entry) {
+    emitErpOptimisticPatch({ collection: 'journalEntries', op: 'upsert', item: res.entry });
+  }
+  if (res?.debitAccountId && res.debitDelta) {
+    emitErpOptimisticPatch({
+      collection: 'accounts',
+      op: 'balanceDelta',
+      accountId: res.debitAccountId,
+      delta: res.debitDelta,
+    });
+  }
+  if (res?.creditAccountId && res.creditDelta) {
+    emitErpOptimisticPatch({
+      collection: 'accounts',
+      op: 'balanceDelta',
+      accountId: res.creditAccountId,
+      delta: res.creditDelta,
+    });
+  }
 }
 
 export async function reversePostedJournalEntry(
@@ -149,7 +213,8 @@ export async function createPoultryBatchRecord(
   ownerId: string,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('createPoultryBatchRecord', { input, ownerId, actorEmail });
+  const saved = await callErpAction<ErpPoultryBatch | null>('createPoultryBatchRecord', { input, ownerId, actorEmail });
+  if (saved) emitErpOptimisticPatch({ collection: 'poultryBatches', op: 'upsert', item: saved });
 }
 
 export async function updatePoultryBatchDailyRecord(
@@ -157,7 +222,12 @@ export async function updatePoultryBatchDailyRecord(
   updates: Partial<ErpPoultryBatch>,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('updatePoultryBatchDailyRecord', { batch, updates, actorEmail });
+  const saved = await callErpAction<ErpPoultryBatch | null>('updatePoultryBatchDailyRecord', { batch, updates, actorEmail });
+  emitErpOptimisticPatch({
+    collection: 'poultryBatches',
+    op: 'upsert',
+    item: saved || { ...batch, ...updates },
+  });
 }
 
 export async function createLivestockAnimalRecord(
@@ -165,7 +235,8 @@ export async function createLivestockAnimalRecord(
   ownerId: string,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('createLivestockAnimalRecord', { input, ownerId, actorEmail });
+  const saved = await callErpAction<ErpLivestockRecord | null>('createLivestockAnimalRecord', { input, ownerId, actorEmail });
+  if (saved) emitErpOptimisticPatch({ collection: 'livestockRecords', op: 'upsert', item: saved });
 }
 
 export async function updateLivestockAnimalRecord(
@@ -173,7 +244,12 @@ export async function updateLivestockAnimalRecord(
   updates: Partial<ErpLivestockRecord>,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('updateLivestockAnimalRecord', { animal, updates, actorEmail });
+  const saved = await callErpAction<ErpLivestockRecord | null>('updateLivestockAnimalRecord', { animal, updates, actorEmail });
+  emitErpOptimisticPatch({
+    collection: 'livestockRecords',
+    op: 'upsert',
+    item: saved || { ...animal, ...updates },
+  });
 }
 
 export async function createFishCycleRecord(
@@ -181,7 +257,8 @@ export async function createFishCycleRecord(
   ownerId: string,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('createFishCycleRecord', { input, ownerId, actorEmail });
+  const saved = await callErpAction<ErpFishCycle | null>('createFishCycleRecord', { input, ownerId, actorEmail });
+  if (saved) emitErpOptimisticPatch({ collection: 'fishCycles', op: 'upsert', item: saved });
 }
 
 export async function updateFishCycleRecord(
@@ -190,6 +267,11 @@ export async function updateFishCycleRecord(
   actorEmail: string
 ): Promise<void> {
   await callErpAction('updateFishCycleRecord', { cycle, updates, actorEmail });
+  emitErpOptimisticPatch({
+    collection: 'fishCycles',
+    op: 'upsert',
+    item: { ...cycle, ...updates },
+  });
 }
 
 export async function createTransportOpRecord(
@@ -197,7 +279,8 @@ export async function createTransportOpRecord(
   ownerId: string,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('createTransportOpRecord', { input, ownerId, actorEmail });
+  const saved = await callErpAction<ErpTransportOp | null>('createTransportOpRecord', { input, ownerId, actorEmail });
+  if (saved) emitErpOptimisticPatch({ collection: 'transportOps', op: 'upsert', item: saved });
 }
 
 export async function updateTransportOpRecord(
@@ -205,7 +288,12 @@ export async function updateTransportOpRecord(
   updates: Partial<ErpTransportOp>,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('updateTransportOpRecord', { op, updates, actorEmail });
+  const saved = await callErpAction<ErpTransportOp | null>('updateTransportOpRecord', { op, updates, actorEmail });
+  emitErpOptimisticPatch({
+    collection: 'transportOps',
+    op: 'upsert',
+    item: saved || { ...op, ...updates },
+  });
 }
 
 export async function createStakeholderRecord(
@@ -213,7 +301,10 @@ export async function createStakeholderRecord(
   ownerId: string,
   actorEmail: string
 ): Promise<void> {
-  await callErpAction('createStakeholderRecord', { input, ownerId, actorEmail });
+  const saved = await callErpAction<ErpStakeholder | string | null>('createStakeholderRecord', { input, ownerId, actorEmail });
+  if (saved && typeof saved === 'object') {
+    emitErpOptimisticPatch({ collection: 'stakeholders', op: 'upsert', item: saved });
+  }
 }
 
 export async function updateStakeholderRecord(
@@ -221,12 +312,18 @@ export async function updateStakeholderRecord(
   updates: Partial<ErpStakeholder>
 ): Promise<void> {
   await callErpAction('updateStakeholderRecord', { stakeholderId, updates });
+  emitErpOptimisticPatch({
+    collection: 'stakeholders',
+    op: 'upsert',
+    item: { id: stakeholderId, ...updates },
+  });
 }
 
 export async function deleteStakeholderRecord(
   stakeholderId: string
 ): Promise<void> {
   await callErpAction('deleteStakeholderRecord', { stakeholderId });
+  emitErpOptimisticPatch({ collection: 'stakeholders', op: 'delete', id: stakeholderId });
 }
 
 export async function markNotificationAsRead(notification: ErpNotification): Promise<void> {
@@ -368,24 +465,30 @@ export async function settleStakeholderPayment(input: {
 
 export async function deletePoultryBatch(batchId: string): Promise<void> {
   await callErpAction('deletePoultryBatch', { batchId });
+  emitErpOptimisticPatch({ collection: 'poultryBatches', op: 'delete', id: batchId });
 }
 
 export async function deleteLivestockAnimal(animalId: string): Promise<void> {
   await callErpAction('deleteLivestockAnimal', { animalId });
+  emitErpOptimisticPatch({ collection: 'livestockRecords', op: 'delete', id: animalId });
 }
 
 export async function deleteFishCycle(cycleId: string): Promise<void> {
   await callErpAction('deleteFishCycle', { cycleId });
+  emitErpOptimisticPatch({ collection: 'fishCycles', op: 'delete', id: cycleId });
 }
 
 export async function deleteTransportOp(opId: string): Promise<void> {
   await callErpAction('deleteTransportOp', { opId });
+  emitErpOptimisticPatch({ collection: 'transportOps', op: 'delete', id: opId });
 }
 
 export async function deleteInventoryItem(itemId: string): Promise<void> {
   await callErpAction('deleteInventoryItem', { itemId });
+  emitErpOptimisticPatch({ collection: 'inventoryItems', op: 'delete', id: itemId });
 }
 
 export async function deleteJournalEntry(entryId: string): Promise<void> {
   await callErpAction('deleteJournalEntry', { entryId });
+  emitErpOptimisticPatch({ collection: 'journalEntries', op: 'delete', id: entryId });
 }

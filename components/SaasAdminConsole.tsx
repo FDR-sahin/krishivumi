@@ -27,6 +27,7 @@ import {
   ShieldCheck,
   Sliders,
   DollarSign,
+  Loader2,
 } from 'lucide-react';
 import { BusinessTemplateType, TenantSubscription, formatBDT } from '@/lib/erp-types';
 import { triggerGlobalToast, triggerConfirmDelete } from './GlobalToastAndConfirmModal';
@@ -488,13 +489,8 @@ export default function SaasAdminConsole() {
       message: `Are you sure you want to permanently delete "${t.companyName}" (${t.ownerEmail}) and ALL their ERP data (trucks, trips, farms, journals)? This cannot be undone.`,
       itemName: t.companyName,
       onConfirm: async () => {
-        try {
-          await callSaasApi('deleteTenant', { tenantId: t.tenantId });
-          triggerGlobalToast(`${t.companyName} deleted.`, 'delete');
-          await loadTenants();
-        } catch (err: any) {
-          triggerGlobalToast(err?.message || 'Delete failed', 'info');
-        }
+        await callSaasApi('deleteTenant', { tenantId: t.tenantId });
+        setTenants((prev) => prev.filter((item) => item.tenantId !== t.tenantId));
       },
     });
   };
@@ -1222,9 +1218,10 @@ export default function SaasAdminConsole() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm cursor-pointer disabled:opacity-60"
                 >
-                  {submitting ? 'Provisioning...' : 'Create Client & Fresh Dashboard'}
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{submitting ? 'Provisioning...' : 'Create Client & Fresh Dashboard'}</span>
                 </button>
               </div>
             </form>
@@ -1411,9 +1408,10 @@ export default function SaasAdminConsole() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {submitting ? 'Saving...' : 'Save Plan Changes'}
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{submitting ? 'Saving...' : 'Save Plan Changes'}</span>
                 </button>
               </div>
             </form>
@@ -1487,8 +1485,13 @@ export default function SaasAdminConsole() {
                 <button type="button" onClick={() => setPaymentTenant(null)} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting} className="px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer">
-                  Confirm Payment & Activate
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 text-white font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{submitting ? 'Recording...' : 'Confirm Payment & Activate'}</span>
                 </button>
               </div>
             </form>
@@ -1550,8 +1553,13 @@ export default function SaasAdminConsole() {
                 <button type="button" onClick={() => setCredsTenant(null)} className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting} className="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer">
-                  Update Credentials
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{submitting ? 'Updating...' : 'Update Credentials'}</span>
                 </button>
               </div>
             </form>
