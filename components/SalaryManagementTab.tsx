@@ -805,7 +805,9 @@ export default function SalaryManagementTab({
                   onChange={(e) => setSelectedBizId(e.target.value)}
                   className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 disabled:opacity-75 cursor-pointer"
                 >
-                  {!isBusinessManager && <option value="ALL">All 5 Businesses</option>}
+                  {!isBusinessManager && accessibleBusinesses.length > 1 && (
+                    <option value="ALL">All {accessibleBusinesses.length} Businesses</option>
+                  )}
                   {accessibleBusinesses.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -901,7 +903,7 @@ export default function SalaryManagementTab({
                 {monthlyKpis.totalEmployees} <span className="text-xs font-normal text-slate-400">Staff</span>
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
-                In {selectedBizId === 'ALL' ? 'all 5 divisions' : getBusinessName(selectedBizId)}
+                In {selectedBizId === 'ALL' ? (accessibleBusinesses.length === 1 ? accessibleBusinesses[0].name : `all ${accessibleBusinesses.length} divisions`) : getBusinessName(selectedBizId)}
               </div>
             </div>
 

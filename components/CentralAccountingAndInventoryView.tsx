@@ -288,6 +288,26 @@ export default function CentralAccountingAndInventoryView({
       return true;
     });
   }, [allBusinesses, businesses]);
+  const isTenantAccount = currentUser?.accountScope === 'tenant';
+  const subscribedTemplateTypes = React.useMemo(
+    () => new Set(fullBusinessList.map((b) => b.templateType)),
+    [fullBusinessList]
+  );
+  const scopedModuleOptions = React.useMemo(
+    () =>
+      ALL_ERP_MODULE_OPTIONS.filter(
+        (m) =>
+          !['poultry', 'cattle', 'goat', 'fish', 'transport'].includes(m.id) ||
+          subscribedTemplateTypes.has(m.id as ErpBusiness['templateType'])
+      ),
+    [subscribedTemplateTypes]
+  );
+  const scopedAllBizLabel =
+    fullBusinessList.length === 1
+      ? fullBusinessList[0].name || fullBusinessList[0].nameBn
+      : isTenantAccount
+      ? `All Subscribed (${fullBusinessList.length} Units)`
+      : 'All Businesses (All)';
   const [selectedBizId, setSelectedBizId] = useState<string>('ALL');
   const [localMonthFilter, setLocalMonthFilter] = useState<MonthFilterValue>({
     year: 'ALL',
@@ -764,7 +784,12 @@ export default function CentralAccountingAndInventoryView({
     setUsrSelectedBizIds(fullBusinessList[0] ? [fullBusinessList[0].id] : []);
     setUsrStatus('active');
     setUsrMfa(true);
-    setUsrPerms(DEFAULT_ROLE_PERMISSIONS[defaultRole]);
+    const scopedIds = new Set(scopedModuleOptions.map((m) => m.id));
+    const basePerms = DEFAULT_ROLE_PERMISSIONS[defaultRole];
+    setUsrPerms({
+      ...basePerms,
+      allowedModules: basePerms.allowedModules.filter((id) => scopedIds.has(id)),
+    });
     setShowUserModal(true);
   };
 
@@ -792,7 +817,12 @@ export default function CentralAccountingAndInventoryView({
 
   const handleRolePresetChange = (newRole: UserRole) => {
     setUsrRole(newRole);
-    setUsrPerms(DEFAULT_ROLE_PERMISSIONS[newRole]);
+    const scopedIds = new Set(scopedModuleOptions.map((m) => m.id));
+    const basePerms = DEFAULT_ROLE_PERMISSIONS[newRole];
+    setUsrPerms({
+      ...basePerms,
+      allowedModules: basePerms.allowedModules.filter((id) => scopedIds.has(id)),
+    });
     if (newRole === 'super_admin' || newRole === 'super_manager') {
       setUsrAssignAllBiz(true);
     } else if (usrSelectedBizIds.length === 0 && fullBusinessList[0]) {
@@ -1915,6 +1945,7 @@ export default function CentralAccountingAndInventoryView({
           inventoryItems={inventoryItems}
           stockMovements={stockMovements}
           stakeholders={stakeholders}
+          transportOps={transportOps}
           erpUsers={erpUsers}
           currentUser={currentUser}
           userRole={userRole}
@@ -1952,7 +1983,7 @@ export default function CentralAccountingAndInventoryView({
               nidNumber: '',
               role: (role as any) || 'employee',
               designation: 'Staff',
-              businessName: 'Agro Enterprise',
+              businessName: fullBusinessList[0]?.name || 'Enterprise',
               status: 'active',
             });
           }}
@@ -2668,38 +2699,40 @@ export default function CentralAccountingAndInventoryView({
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                {/* Live Role Simulator */}
-                <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                  <Eye className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">Role Preview:</span>
-                  <select
-                    value={userRole}
-                    onChange={(e) => {
-                      const nextRole = e.target.value as UserRole;
-                      onChangeRoleSimulation(
-                        nextRole,
-                        nextRole === 'super_admin' || nextRole === 'super_manager'
-                          ? 'ALL'
-                          : fullBusinessList[0]?.id || 'ALL'
-                      );
-                    }}
-                    className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
-                  >
-                    <option value="super_admin">👑 Super Admin (Owner)</option>
-                    <option value="super_manager">🎖️ Super Manager (General Manager - COO)</option>
-                    <option value="business_manager">🏢 Business Manager (Unit Incharge)</option>
-                    <option value="employee">👷 Employee (Field Staff)</option>
-                  </select>
-                  {userRole !== 'super_admin' && (
-                    <button
-                      type="button"
-                      onClick={() => onChangeRoleSimulation('super_admin', 'ALL')}
-                      className="text-[10px] font-bold text-emerald-600 hover:underline ml-1 cursor-pointer"
+                {/* Live Role Simulator (Platform Dev/Owner Preview Only) */}
+                {!isTenantAccount && (
+                  <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+                    <Eye className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">Role Preview:</span>
+                    <select
+                      value={userRole}
+                      onChange={(e) => {
+                        const nextRole = e.target.value as UserRole;
+                        onChangeRoleSimulation(
+                          nextRole,
+                          nextRole === 'super_admin' || nextRole === 'super_manager'
+                            ? 'ALL'
+                            : fullBusinessList[0]?.id || 'ALL'
+                        );
+                      }}
+                      className="bg-transparent text-xs font-semibold text-slate-800 dark:text-slate-200 outline-none cursor-pointer"
                     >
-                      Reset
-                    </button>
-                  )}
-                </div>
+                      <option value="super_admin">👑 Super Admin (Owner)</option>
+                      <option value="super_manager">🎖️ Super Manager (General Manager - COO)</option>
+                      <option value="business_manager">🏢 Business Manager (Unit Incharge)</option>
+                      <option value="employee">👷 Employee (Field Staff)</option>
+                    </select>
+                    {userRole !== 'super_admin' && (
+                      <button
+                        type="button"
+                        onClick={() => onChangeRoleSimulation('super_admin', 'ALL')}
+                        className="text-[10px] font-bold text-emerald-600 hover:underline ml-1 cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -2719,7 +2752,7 @@ export default function CentralAccountingAndInventoryView({
                   <span>+ Add New User</span>
                 </button>
 
-                {erpUsers.length <= 1 && (
+                {!isTenantAccount && erpUsers.length <= 1 && (
                   <button
                     type="button"
                     disabled={isSavingUser}
@@ -3001,7 +3034,7 @@ export default function CentralAccountingAndInventoryView({
                                   role: u.role,
                                   businessName:
                                     u.assignedBusinesses === 'ALL'
-                                      ? 'All Businesses (All)'
+                                      ? scopedAllBizLabel
                                       : u.assignedBusinesses,
                                   photoUrl: uPhoto,
                                   address: u.address || 'Dhaka, Bangladesh',
@@ -3104,7 +3137,7 @@ export default function CentralAccountingAndInventoryView({
                             <div className="flex flex-wrap gap-1 max-w-xs">
                               {assignedIds.includes('ALL') ? (
                                 <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 font-semibold text-[11px]">
-                                  All Businesses (All)
+                                  {scopedAllBizLabel}
                                 </span>
                               ) : (
                                 assignedIds.map((bid) => {
@@ -3539,7 +3572,13 @@ export default function CentralAccountingAndInventoryView({
                           onChange={(e) => setUsrAssignAllBiz(e.target.checked)}
                           className="h-4 w-4 rounded accent-emerald-600"
                         />
-                        <span>Access All Businesses</span>
+                        <span>
+                          {fullBusinessList.length === 1
+                            ? `Assign ${fullBusinessList[0].name}`
+                            : isTenantAccount
+                            ? `All Subscribed Businesses (${fullBusinessList.length})`
+                            : 'Access All Businesses'}
+                        </span>
                       </label>
                     </div>
 
@@ -3660,7 +3699,7 @@ export default function CentralAccountingAndInventoryView({
                       3. Allowed ERP Modules
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
-                      {ALL_ERP_MODULE_OPTIONS.map((mod) => {
+                      {scopedModuleOptions.map((mod) => {
                         const checked = usrPerms.allowedModules.includes(mod.id);
                         return (
                           <label

@@ -40,6 +40,7 @@ import {
   ErpInventoryItem,
   ErpStockMovement,
   ErpStakeholder,
+  ErpTransportOp,
   ErpUser,
   UserRole,
   formatBDT,
@@ -60,6 +61,7 @@ export interface GodownAndStockTabProps {
   inventoryItems: ErpInventoryItem[];
   stockMovements: ErpStockMovement[];
   stakeholders: ErpStakeholder[];
+  transportOps?: ErpTransportOp[];
   erpUsers?: ErpUser[];
   currentUser?: ErpUser;
   userRole: UserRole;
@@ -109,6 +111,7 @@ export default function GodownAndStockTab({
   inventoryItems,
   stockMovements,
   stakeholders,
+  transportOps = [],
   erpUsers = [],
   currentUser,
   userRole,
@@ -174,8 +177,28 @@ export default function GodownAndStockTab({
   // Business Name Helper
   const getBusinessName = (bizId?: string) => {
     const found = (allBusinesses.length > 0 ? allBusinesses : businesses).find((b) => b.id === bizId);
-    return found ? (bn ? found.nameBn || found.name : found.name) : 'Central Agro Godown';
+    return found ? (bn ? found.nameBn || found.name : found.name) : 'Central Warehouse';
   };
+
+  const hasTransport = useMemo(
+    () => accessibleBusinesses.some((b) => b.templateType === 'transport'),
+    [accessibleBusinesses]
+  );
+  const hasAgroFarm = useMemo(
+    () => accessibleBusinesses.some((b) => ['poultry', 'cattle', 'goat', 'fish'].includes(b.templateType)),
+    [accessibleBusinesses]
+  );
+  const isTransportOnly = hasTransport && !hasAgroFarm;
+
+  const registeredVehicles = useMemo(
+    () =>
+      (transportOps || []).filter(
+        (t) =>
+          (t.recordType === 'vehicle' || (!t.recordType && !t.origin)) &&
+          t.registrationNumber
+      ),
+    [transportOps]
+  );
 
   // Accessible Stock Items (Role Filtered)
   const roleFilteredStockItems = useMemo(() => {
@@ -209,15 +232,19 @@ export default function GodownAndStockTab({
   const [purExistingItemId, setPurExistingItemId] = useState('');
   const [purItemName, setPurItemName] = useState('');
   const [purSku, setPurSku] = useState('');
-  const [purCategory, setPurCategory] = useState<'feed' | 'medicine' | 'vaccine' | 'seed_fingerling' | 'equipment' | 'other'>('feed');
+  const [purCategory, setPurCategory] = useState<ErpInventoryItem['category']>(
+    isTransportOnly ? 'fuel_parts' : 'feed'
+  );
   const [purBizId, setPurBizId] = useState(accessibleBusinesses[0]?.id || '');
-  const [purQty, setPurQty] = useState<number>(50);
-  const [purUnit, setPurUnit] = useState('Bags (৫০ কেজি)');
-  const [purUnitPrice, setPurUnitPrice] = useState<number>(2400);
-  const [purPaidAmount, setPurPaidAmount] = useState<number>(120000);
+  const [purQty, setPurQty] = useState<number>(isTransportOnly ? 10 : 50);
+  const [purUnit, setPurUnit] = useState(isTransportOnly ? 'Pcs / Litres' : 'Bags (50kg)');
+  const [purUnitPrice, setPurUnitPrice] = useState<number>(isTransportOnly ? 1500 : 2400);
+  const [purPaidAmount, setPurPaidAmount] = useState<number>(isTransportOnly ? 15000 : 120000);
   const [purPaymentSource, setPurPaymentSource] = useState<'cash' | 'bank'>('cash');
   const [purAccountId, setPurAccountId] = useState(cashAccounts[0]?.id || accounts[0]?.id || '');
-  const [purGodown, setPurGodown] = useState('Central Godown - Shed A');
+  const [purGodown, setPurGodown] = useState(
+    isTransportOnly ? 'Central Fleet Garage Store' : 'Central Godown - Shed A'
+  );
   const [purInvoiceNo, setPurInvoiceNo] = useState('');
   const [purDate, setPurDate] = useState(new Date().toISOString().split('T')[0]);
   const [purRemarks, setPurRemarks] = useState('');
@@ -227,11 +254,16 @@ export default function GodownAndStockTab({
   const [issueItem, setIssueItem] = useState<ErpInventoryItem | null>(null);
   const [issueSourceGodown, setIssueSourceGodown] = useState('');
   const [issueDestBizId, setIssueDestBizId] = useState(accessibleBusinesses[0]?.id || '');
-  const [issuePurpose, setIssuePurpose] = useState('Daily Feeding Routine');
-  const [issueQty, setIssueQty] = useState<number>(5);
+  const [issueTargetVehicle, setIssueTargetVehicle] = useState('');
+  const [issuePurpose, setIssuePurpose] = useState(
+    isTransportOnly ? 'Truck Maintenance / Parts Replacement' : 'Daily Feeding Routine'
+  );
+  const [issueQty, setIssueQty] = useState<number>(isTransportOnly ? 1 : 5);
   const [issueDate, setIssueDate] = useState(new Date().toISOString().split('T')[0]);
   const [issueIssuedBy, setIssueIssuedBy] = useState(currentUser?.displayName || 'Store Incharge');
-  const [issueReceivedBy, setIssueReceivedBy] = useState('Farm Feeding Crew');
+  const [issueReceivedBy, setIssueReceivedBy] = useState(
+    isTransportOnly ? 'Workshop Mechanic / Driver' : 'Farm Feeding Crew'
+  );
   const [issueApprovedBy, setIssueApprovedBy] = useState('Manager');
   const [issueRemarks, setIssueRemarks] = useState('');
   const [isSubmittingIssue, setIsSubmittingIssue] = useState(false);
@@ -249,8 +281,10 @@ export default function GodownAndStockTab({
   // New Supplier Form State
   const [newSupName, setNewSupName] = useState('');
   const [newSupPhone, setNewSupPhone] = useState('+880 1711-000000');
-  const [newSupAddress, setNewSupAddress] = useState('Gazipur, Dhaka');
-  const [newSupProducts, setNewSupProducts] = useState('Broiler & Layer Feed');
+  const [newSupAddress, setNewSupAddress] = useState('Dhaka, Bangladesh');
+  const [newSupProducts, setNewSupProducts] = useState(
+    isTransportOnly ? 'Tyres, Engine Oil & Spare Parts' : 'Broiler & Layer Feed'
+  );
   const [newSupOpeningDue, setNewSupOpeningDue] = useState<number>(0);
   const [isSavingSupplier, setIsSavingSupplier] = useState(false);
 
@@ -335,9 +369,12 @@ export default function GodownAndStockTab({
   // Open Issue Modal
   const handleOpenIssueModal = (item: ErpInventoryItem) => {
     setIssueItem(item);
-    setIssueSourceGodown(item.warehouse || 'Central Godown');
+    setIssueSourceGodown(
+      item.warehouse || (isTransportOnly ? 'Central Fleet Garage Store' : 'Central Godown')
+    );
     setIssueDestBizId(item.businessId);
-    setIssueQty(Math.min(5, Math.max(1, item.quantity)));
+    setIssueTargetVehicle(registeredVehicles[0]?.registrationNumber || '');
+    setIssueQty(Math.min(isTransportOnly ? 2 : 5, Math.max(1, item.quantity)));
     setIssueRemarks(`Stock issue for ${item.name}`);
     setShowIssueModal(true);
   };
@@ -358,14 +395,16 @@ export default function GodownAndStockTab({
     try {
       const destBiz = (allBusinesses.length > 0 ? allBusinesses : businesses).find((b) => b.id === issueDestBizId);
       const destBizName = destBiz ? destBiz.name : issueItem.businessName;
+      const isDestTransport = destBiz?.templateType === 'transport' || isTransportOnly;
+      const vehicleTag = isDestTransport && issueTargetVehicle ? ` [${issueTargetVehicle}]` : '';
 
       await recordStockMovement(
         issueItem,
         'consumption',
         Number(issueQty),
         issueSourceGodown || issueItem.warehouse,
-        `${destBizName} - ${issuePurpose}`,
-        `[ISSUED_BY:${issueIssuedBy}] [RECEIVED_BY:${issueReceivedBy}] [APPROVED_BY:${issueApprovedBy}] ${issueRemarks}`,
+        `${destBizName}${vehicleTag} - ${issuePurpose}`,
+        `[ISSUED_BY:${issueIssuedBy}] [RECEIVED_BY:${issueReceivedBy}] [APPROVED_BY:${issueApprovedBy}]${vehicleTag} ${issueRemarks}`,
         currentUser?.email || 'admin@regardsagro.com'
       );
 
@@ -376,10 +415,10 @@ export default function GodownAndStockTab({
           slipNo: `ISSUE-${Date.now().toString().slice(-6)}`,
           date: issueDate,
           businessName: destBizName,
-          recipientName: `${issueReceivedBy} (${issuePurpose})`,
+          recipientName: `${issueReceivedBy}${vehicleTag} (${issuePurpose})`,
           amount: Number(issueQty) * Number(issueItem.unitCost),
-          paymentMethod: 'Internal Feed & Material Issue',
-          note: `Issued ${issueQty} ${issueItem.unit} of ${issueItem.name} from ${issueSourceGodown} to ${destBizName}`,
+          paymentMethod: isDestTransport ? 'Fleet Spare Parts & Maintenance Issue' : 'Internal Feed & Material Issue',
+          note: `Issued ${issueQty} ${issueItem.unit} of ${issueItem.name} from ${issueSourceGodown} to ${destBizName}${vehicleTag}`,
           supplierName: `Issued by ${issueIssuedBy} / Approved by ${issueApprovedBy}`,
           itemName: issueItem.name,
           quantity: Number(issueQty),
@@ -476,7 +515,7 @@ export default function GodownAndStockTab({
               businessId: purBizId,
               businessName: bizName,
               transactionType: 'purchase',
-              category: `স্টক ক্রয়: ${itemName}`,
+              category: `Stock Purchase: ${itemName}`,
               description: `Purchase ${finalQty} ${purUnit} @ ${formatBDT(finalUnitPrice)} from ${purSupplierName} (Invoice: ${purInvoiceNo || 'N/A'})`,
               debitAccountId: expAcc.id,
               debitAccountName: expAcc.name,
@@ -524,6 +563,11 @@ export default function GodownAndStockTab({
         });
       }
 
+      setPurItemName('');
+      setPurSku('');
+      setPurInvoiceNo('');
+      setPurRemarks('');
+      setPurExistingItemId('');
       setShowPurchaseModal(false);
       if (onShowNotice) {
         onShowNotice(`Stock purchase of ${finalQty} ${purUnit} "${itemName}" successfully received and posted!`);
@@ -751,7 +795,9 @@ export default function GodownAndStockTab({
                 onChange={(e) => setSelectedBizId(e.target.value)}
                 className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-200 disabled:opacity-75 cursor-pointer"
               >
-                {!isBusinessManager && <option value="ALL">All 5 Businesses</option>}
+                {!isBusinessManager && accessibleBusinesses.length > 1 && (
+                  <option value="ALL">All {accessibleBusinesses.length} Businesses</option>
+                )}
                 {accessibleBusinesses.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}
@@ -797,7 +843,11 @@ export default function GodownAndStockTab({
               <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Search feed, medicine, SKU..."
+                placeholder={
+                  isTransportOnly
+                    ? 'Search tyres, oil, spare parts, SKU...'
+                    : 'Search feed, medicine, parts, SKU...'
+                }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-48 sm:w-60 pl-8 pr-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-emerald-500"
@@ -895,11 +945,15 @@ export default function GodownAndStockTab({
             </div>
 
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <span className="text-[10px] uppercase font-bold text-slate-400">Issued / Fed</span>
+              <span className="text-[10px] uppercase font-bold text-slate-400">
+                {isTransportOnly ? 'Issued to Trucks' : 'Issued / Used'}
+              </span>
               <div className="text-xl font-black font-mono text-amber-600 dark:text-amber-400 mt-1">
                 -{dashboardKpis.totalIssuedQty.toLocaleString()}
               </div>
-              <div className="text-[10px] text-slate-500 mt-1">Distributed to sheds</div>
+              <div className="text-[10px] text-slate-500 mt-1">
+                {isTransportOnly ? 'Parts & oil fitted on fleet' : 'Distributed to units'}
+              </div>
             </div>
 
             <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
@@ -907,7 +961,7 @@ export default function GodownAndStockTab({
               <div className="text-xl font-black font-mono text-rose-600 dark:text-rose-400 mt-1">
                 {formatBDT(dashboardKpis.totalSupplierDue)}
               </div>
-              <div className="text-[10px] text-slate-500 mt-1">Pending mill payables</div>
+              <div className="text-[10px] text-slate-500 mt-1">Pending supplier payables</div>
             </div>
           </div>
 
@@ -917,10 +971,16 @@ export default function GodownAndStockTab({
               <div>
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
                   <Boxes className="h-4 w-4 text-emerald-600" />
-                  <span>Business-Wise Inventory Separation (Feed & Medical Assets)</span>
+                  <span>
+                    {isTransportOnly
+                      ? 'Fleet Spare Parts, Tyres, Engine Oil & Workshop Inventory'
+                      : 'Business-Wise Inventory Separation (Materials, Feed & Fleet Parts)'}
+                  </span>
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Poultry, Fish, Goat, and Cattle inventories are strictly partitioned and tracked separately
+                  {isTransportOnly
+                    ? 'Track tyres, engine oil drums, spare parts, batteries, and issue items directly to individual trucks'
+                    : 'Each subscribed business unit tracks its own dedicated inventory and warehouse stock separately'}
                 </p>
               </div>
 
@@ -1018,11 +1078,14 @@ export default function GodownAndStockTab({
                   className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
                   <option value="all">All Categories</option>
-                  <option value="feed">Feed / Ration</option>
-                  <option value="medicine">Medicine</option>
-                  <option value="vaccine">Vaccine</option>
-                  <option value="seed_fingerling">Seed / Fingerling</option>
-                  <option value="equipment">Equipment / Spares</option>
+                  {hasTransport && <option value="fuel_parts">Tyres, Fuel & Engine Oil</option>}
+                  {hasTransport && <option value="equipment">Spare Parts & Tools</option>}
+                  {hasAgroFarm && <option value="feed">Feed / Ration</option>}
+                  {hasAgroFarm && <option value="medicine">Medicine</option>}
+                  {hasAgroFarm && <option value="vaccine">Vaccine</option>}
+                  {hasAgroFarm && <option value="seed_fingerling">Seed / Fingerling</option>}
+                  {!hasTransport && <option value="equipment">Equipment / Spares</option>}
+                  <option value="other">Other Supplies</option>
                 </select>
 
                 <button
@@ -1040,10 +1103,10 @@ export default function GodownAndStockTab({
               <table className="w-full text-left text-xs">
                 <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold uppercase text-[10px] tracking-wider z-10 select-none">
                   <tr>
-                    <th className="py-3 px-4">Product / Feed</th>
+                    <th className="py-3 px-4">{isTransportOnly ? 'Part / Tyre / Oil' : 'Product / Item'}</th>
                     <th className="py-3 px-4">SKU / Code</th>
                     <th className="py-3 px-4">Business Unit</th>
-                    <th className="py-3 px-4">Godown Location</th>
+                    <th className="py-3 px-4">{isTransportOnly ? 'Store / Garage' : 'Warehouse / Godown'}</th>
                     <th className="py-3 px-4 text-right">Available Qty</th>
                     <th className="py-3 px-4">Unit</th>
                     <th className="py-3 px-4 text-right">Purchase Cost</th>
@@ -1197,9 +1260,20 @@ export default function GodownAndStockTab({
                         {s.name} ({s.phone}) — Due: {formatBDT(s.outstandingBalance)}
                       </option>
                     ))}
-                    <option value="Kazi Feed Mills Ltd.">Kazi Feed Mills Ltd.</option>
-                    <option value="CP Bangladesh Ltd.">CP Bangladesh Ltd.</option>
-                    <option value="Aftab Feed Products">Aftab Feed Products</option>
+                    {hasTransport && (
+                      <>
+                        <option value="Padma Oil / Mobil Lubricants">Padma Oil / Mobil Lubricants</option>
+                        <option value="Apollo / MRF Tyre Distributor">Apollo / MRF Tyre Distributor</option>
+                        <option value="Tejgaon Auto Spare Parts">Tejgaon Auto Spare Parts</option>
+                      </>
+                    )}
+                    {hasAgroFarm && (
+                      <>
+                        <option value="Kazi Feed Mills Ltd.">Kazi Feed Mills Ltd.</option>
+                        <option value="CP Bangladesh Ltd.">CP Bangladesh Ltd.</option>
+                        <option value="Aftab Feed Products">Aftab Feed Products</option>
+                      </>
+                    )}
                   </select>
                 </div>
 
@@ -1225,14 +1299,18 @@ export default function GodownAndStockTab({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block mb-1 font-bold text-slate-700 dark:text-slate-300">
-                    Product / Feed Name *
+                    {isTransportOnly ? 'Spare Part / Tyre / Oil Name *' : 'Product / Item Name *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={purItemName}
                     onChange={(e) => setPurItemName(e.target.value)}
-                    placeholder="e.g. Broiler Starter Feed or Tilapia Grower"
+                    placeholder={
+                      isTransportOnly
+                        ? 'e.g. Apollo Tyre 1000-20 or Mobil 15W-40 Engine Oil'
+                        : 'e.g. Broiler Starter Feed or Spare Parts'
+                    }
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-bold"
                   />
                 </div>
@@ -1243,14 +1321,17 @@ export default function GodownAndStockTab({
                   </label>
                   <select
                     value={purCategory}
-                    onChange={(e) => setPurCategory(e.target.value as any)}
+                    onChange={(e) => setPurCategory(e.target.value as ErpInventoryItem['category'])}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-semibold cursor-pointer"
                   >
-                    <option value="feed">Feed / Ration</option>
-                    <option value="medicine">Medicine</option>
-                    <option value="vaccine">Vaccine</option>
-                    <option value="seed_fingerling">Seed / Fingerling</option>
-                    <option value="equipment">Equipment / Parts</option>
+                    {hasTransport && <option value="fuel_parts">Tyres, Fuel & Engine Oil</option>}
+                    {hasTransport && <option value="equipment">Spare Parts & Tools</option>}
+                    {hasAgroFarm && <option value="feed">Feed / Ration</option>}
+                    {hasAgroFarm && <option value="medicine">Medicine</option>}
+                    {hasAgroFarm && <option value="vaccine">Vaccine</option>}
+                    {hasAgroFarm && <option value="seed_fingerling">Seed / Fingerling</option>}
+                    {!hasTransport && <option value="equipment">Equipment / Parts</option>}
+                    <option value="other">Other Supplies</option>
                   </select>
                 </div>
               </div>
@@ -1388,21 +1469,21 @@ export default function GodownAndStockTab({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block mb-1 font-bold text-slate-700 dark:text-slate-300">
-                    Target Godown / Warehouse *
+                    {isTransportOnly ? 'Store / Garage Location *' : 'Target Warehouse / Godown *'}
                   </label>
                   <input
                     type="text"
                     required
                     value={purGodown}
                     onChange={(e) => setPurGodown(e.target.value)}
-                    placeholder="e.g. Central Warehouse Shed A"
+                    placeholder={isTransportOnly ? 'e.g. Tejgaon Fleet Garage Store' : 'e.g. Central Warehouse Shed A'}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-semibold"
                   />
                 </div>
 
                 <div>
                   <label className="block mb-1 font-bold text-slate-700 dark:text-slate-300">
-                    Mill Invoice / Memo No
+                    Supplier Invoice / Memo No
                   </label>
                   <input
                     type="text"
@@ -1851,6 +1932,28 @@ export default function GodownAndStockTab({
                 </div>
               </div>
 
+              {(isTransportOnly ||
+                accessibleBusinesses.find((b) => b.id === issueDestBizId)?.templateType === 'transport') &&
+                registeredVehicles.length > 0 && (
+                  <div>
+                    <label className="block mb-1 font-bold text-slate-700 dark:text-slate-300">
+                      Assign Issued Stock to Specific Truck (Optional)
+                    </label>
+                    <select
+                      value={issueTargetVehicle}
+                      onChange={(e) => setIssueTargetVehicle(e.target.value)}
+                      className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-mono font-bold cursor-pointer"
+                    >
+                      <option value="">-- General Fleet / Workshop Use --</option>
+                      {registeredVehicles.map((v) => (
+                        <option key={v.id} value={v.registrationNumber}>
+                          {v.registrationNumber} ({v.driverName || 'Fleet Truck'})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block mb-1 font-bold text-slate-700 dark:text-slate-300">
@@ -1925,7 +2028,11 @@ export default function GodownAndStockTab({
                   type="text"
                   value={issueRemarks}
                   onChange={(e) => setIssueRemarks(e.target.value)}
-                  placeholder="e.g. Broiler Shed 1 Morning Feed Ration"
+                  placeholder={
+                    isTransportOnly
+                      ? 'e.g. Rear tyre replacement or engine oil change for truck'
+                      : 'e.g. Broiler Shed 1 Morning Feed Ration'
+                  }
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5"
                 />
               </div>
@@ -2107,7 +2214,7 @@ export default function GodownAndStockTab({
             <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
               <h3 className="text-base font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
                 <Truck className="h-5 w-5 text-emerald-600" />
-                <span>Register New Feed / Material Supplier</span>
+                <span>{isTransportOnly ? 'Register Parts / Fuel Supplier' : 'Register New Material Supplier'}</span>
               </h3>
               <button
                 type="button"
@@ -2121,14 +2228,14 @@ export default function GodownAndStockTab({
             <form onSubmit={handleSaveSupplier} className="space-y-3.5 text-xs">
               <div>
                 <label className="block mb-1 font-bold text-slate-700 dark:text-slate-300">
-                  Supplier / Mill Name *
+                  Supplier / Vendor Name *
                 </label>
                 <input
                   type="text"
                   required
                   value={newSupName}
                   onChange={(e) => setNewSupName(e.target.value)}
-                  placeholder="e.g. Quality Feed Mills Ltd."
+                  placeholder={isTransportOnly ? 'e.g. Tejgaon Auto Parts & Tyres' : 'e.g. Quality Feed Mills Ltd.'}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-2.5 font-bold"
                 />
               </div>

@@ -904,9 +904,11 @@ export default function AccountingAndLedgerTab({
                 onChange={(e) => setSelectedBizId(e.target.value)}
                 className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 font-bold text-slate-800 dark:text-slate-200 disabled:opacity-60"
               >
-                {!isBusinessManager && (
+                {!isBusinessManager && accessibleBusinesses.length > 1 && (
                   <option value="ALL">
-                    {bn ? 'সব ব্যবসা (Consolidated All 5)' : 'All 5 Businesses (Consolidated)'}
+                    {bn
+                      ? `সব ব্যবসা (${accessibleBusinesses.length} Units)`
+                      : `All ${accessibleBusinesses.length} Businesses (Consolidated)`}
                   </option>
                 )}
                 {accessibleBusinesses.map((b) => (

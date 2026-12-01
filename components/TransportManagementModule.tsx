@@ -460,6 +460,7 @@ export default function TransportManagementModule({
   const [editTripLabour, setEditTripLabour] = useState<number>(0);
   const [editTripCommission, setEditTripCommission] = useState<number>(0);
   const [editTripDriverCommission, setEditTripDriverCommission] = useState<number>(0);
+  const [editTripDriverCommMode, setEditTripDriverCommMode] = useState<'percent' | 'manual'>('manual');
   const [editTripDriverCommPercent, setEditTripDriverCommPercent] = useState<number | ''>('');
   const [editTripOther, setEditTripOther] = useState<number>(0);
   const [editTripCustomer, setEditTripCustomer] = useState('');
@@ -1265,11 +1266,20 @@ export default function TransportManagementModule({
       }
     }
 
-    // Aggregate trips for trip count & commissions
+    // Aggregate trips for trip count & commissions (case-insensitive driver match + truck fallback)
     for (const t of allTrips) {
       if (t.driverName) {
         const dName = t.driverName.trim();
-        const d = driverMap.get(dName);
+        let d = driverMap.get(dName);
+        if (!d) {
+          const lowerName = dName.toLowerCase();
+          for (const [k, val] of driverMap.entries()) {
+            if (k.toLowerCase() === lowerName) {
+              d = val;
+              break;
+            }
+          }
+        }
         if (d) {
           d.tripCount += 1;
           const comm = Number(t.driverCommission !== undefined ? t.driverCommission : t.commission || 0);
@@ -2603,7 +2613,8 @@ export default function TransportManagementModule({
     setEditTripCommission(Number(trip.commission || 0));
     const drvComm = Number(trip.driverCommission !== undefined ? trip.driverCommission : trip.commission || 0);
     setEditTripDriverCommission(drvComm);
-    setEditTripOther(Number(trip.otherCosts || 0));
+    const otherAmt = Number(trip.otherCosts ?? trip.maintenanceCost ?? 0);
+    setEditTripOther(otherAmt);
     setEditTripCustomer(trip.customerName || '');
     setEditTripOrigin(trip.loadingLocation || trip.origin || '');
     setEditTripDestination(trip.deliveryLocation || trip.destination || '');
@@ -2627,8 +2638,9 @@ export default function TransportManagementModule({
       Number(trip.policeRoadCost || 0) +
       Number(trip.labourLoadingCost || 0) +
       Number(trip.commission || 0) +
-      Number(trip.otherCosts || 0);
+      otherAmt;
     const netBeforeDr = Math.max(0, Number(trip.tripRevenue || 0) + Number(trip.demurrageAmount || 0) - expBeforeDr);
+    setEditTripDriverCommMode('manual');
     if (netBeforeDr > 0 && drvComm > 0) {
       setEditTripDriverCommPercent(Number(((drvComm / netBeforeDr) * 100).toFixed(1)));
     } else {
@@ -2865,6 +2877,8 @@ export default function TransportManagementModule({
     setTripAdvance(0);
     setTripCommission(0);
     setTripDriverCommission(0);
+    setTripDriverCommMode('manual');
+    setTripDriverCommPercent('');
     setTripHasReturn(false);
     setTripReturnLoadLoc('');
     setTripReturnUnloadLoc('');
@@ -2926,7 +2940,12 @@ export default function TransportManagementModule({
 
   // Dynamically recalculate driver commission for edit trip modal when in percent mode
   useEffect(() => {
-    if (showEditTripModal && typeof editTripDriverCommPercent === 'number' && editTripDriverCommPercent > 0) {
+    if (
+      showEditTripModal &&
+      editTripDriverCommMode === 'percent' &&
+      typeof editTripDriverCommPercent === 'number' &&
+      editTripDriverCommPercent > 0
+    ) {
       const editExp =
         editTripDiesel + editTripToll + editTripFerry + editTripKhoraki +
         editTripPolice + editTripLabour + editTripCommission + editTripOther;
@@ -2936,6 +2955,7 @@ export default function TransportManagementModule({
     }
   }, [
     showEditTripModal,
+    editTripDriverCommMode,
     editTripDriverCommPercent,
     editTripFare,
     editTripDemurrageAmount,
@@ -3177,6 +3197,7 @@ export default function TransportManagementModule({
             driverAllowance: Number(tripDriverKhoraki || 0),
             commission: Number(tripCommission || 0),
             driverCommission: Number(tripDriverCommission || 0),
+            otherCosts: Number(tripOtherCost || 0),
             tripExpense: calculatedTripExpense,
             maintenanceCost: Number(tripOtherCost || 0),
             maintenanceDetails: `Toll: ৳${tripTollCost} | Ferry: ৳${tripFerryCost} | Khoraki: ৳${tripDriverKhoraki} | Driver Comm: ৳${tripDriverCommission} | Police: ৳${tripPoliceCost} | Labour: ৳${tripLabourCost} | Broker Comm: ৳${tripCommission}`,
@@ -3280,7 +3301,7 @@ export default function TransportManagementModule({
               businessName: activeBusiness.name,
               transactionType: 'expense',
               category: `Trip Direct Outflow & Fuel (${tripTruckReg})`,
-              description: `${tripTruckReg} (${routeStr}) — Diesel: ৳${tripDieselCost}, Toll: ৳${tripTollCost}, Road: ৳${tripOtherCost}`,
+              description: `${tripTruckReg} (${routeStr}) — Diesel: ৳${tripDieselCost}, Toll/Ferry/Road: ৳${Number(tripTollCost || 0) + Number(tripFerryCost || 0) + Number(tripPoliceCost || 0) + Number(tripLabourCost || 0) + Number(tripOtherCost || 0)}, Driver Khoraki: ৳${tripDriverKhoraki}, Driver Comm: ৳${tripDriverCommission}`,
               debitAccountId: expAcc.id,
               debitAccountName: expAcc.name,
               creditAccountId: targetWallet.id,
@@ -6520,7 +6541,13 @@ export default function TransportManagementModule({
                           {t.distanceKm || (t.endOdometer && t.startOdometer ? t.endOdometer - t.startOdometer : 0)} KM
                         </td>
                         <td className="py-2 px-3 text-right font-mono font-bold text-emerald-600">
-                          {formatBDT(t.tripRevenue)}
+                          <div>{formatBDT(t.tripRevenue)}</div>
+                          {(Number(t.tripExpense || 0) > 0 || Number(t.driverCommission || 0) > 0) && (
+                            <div className="text-[9px] text-slate-500 font-normal">
+                              Exp: {formatBDT(t.tripExpense || 0)}
+                              {Number(t.driverCommission || 0) > 0 ? ` • Dr Comm: ${formatBDT(t.driverCommission || 0)}` : ''}
+                            </div>
+                          )}
                         </td>
                         <td className="py-2 px-3 text-right font-mono font-bold">
                           {dueAmt > 0 ? (
@@ -7830,6 +7857,8 @@ export default function TransportManagementModule({
                             const val = e.target.value;
                             if (val === '') {
                               setTripDriverCommPercent('');
+                              setTripDriverCommMode('manual');
+                              setTripDriverCommission(0);
                             } else {
                               const p = Number(val);
                               setTripDriverCommPercent(p);
@@ -7853,7 +7882,7 @@ export default function TransportManagementModule({
                           type="number"
                           min={0}
                           placeholder="0"
-                          value={tripDriverCommission === 0 ? '' : tripDriverCommission}
+                          value={tripDriverCommission === 0 && tripDriverCommMode !== 'percent' ? '' : tripDriverCommission}
                           onFocus={(e) => e.target.select()}
                           onChange={(e) => {
                             const v = e.target.value.replace(/^0+(?=\d)/, '');
@@ -7868,6 +7897,11 @@ export default function TransportManagementModule({
                         />
                         <span className="absolute right-2.5 top-1.5 text-xs font-bold text-purple-500 pointer-events-none">৳</span>
                       </div>
+                      {tripDriverCommMode === 'percent' && Number(tripDriverCommPercent || 0) > 0 && netSurplusBeforeDriverComm <= 0 && (
+                        <p className="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-1">
+                          Enter Freight Fare above so {tripDriverCommPercent}% calculates automatically.
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -9356,11 +9390,12 @@ export default function TransportManagementModule({
                               type="button"
                               onClick={() => {
                                 setEditTripDriverCommPercent(pct);
+                                setEditTripDriverCommMode('percent');
                                 const amt = Math.round((editNetBeforeDr * pct) / 100);
                                 setEditTripDriverCommission(amt);
                               }}
                               className={`px-2 py-0.5 rounded-md text-[10px] font-bold border transition-colors cursor-pointer ${
-                                editTripDriverCommPercent === pct
+                                editTripDriverCommPercent === pct && editTripDriverCommMode === 'percent'
                                   ? 'bg-purple-600 text-white border-purple-600 shadow-2xs'
                                   : 'bg-white dark:bg-slate-800 text-purple-700 dark:text-purple-300 border-purple-300 dark:border-purple-700 hover:bg-purple-100'
                               }`}
@@ -9389,9 +9424,12 @@ export default function TransportManagementModule({
                                 const val = e.target.value;
                                 if (val === '') {
                                   setEditTripDriverCommPercent('');
+                                  setEditTripDriverCommMode('manual');
+                                  setEditTripDriverCommission(0);
                                 } else {
                                   const p = Number(val);
                                   setEditTripDriverCommPercent(p);
+                                  setEditTripDriverCommMode('percent');
                                   const amt = Math.round((editNetBeforeDr * p) / 100);
                                   setEditTripDriverCommission(amt);
                                 }
@@ -9411,11 +9449,13 @@ export default function TransportManagementModule({
                               type="number"
                               min={0}
                               placeholder="0"
-                              value={editTripDriverCommission === 0 ? '' : editTripDriverCommission}
+                              value={editTripDriverCommission === 0 && editTripDriverCommMode !== 'percent' ? '' : editTripDriverCommission}
                               onFocus={(e) => e.target.select()}
                               onChange={(e) => {
-                                const amt = Number(e.target.value);
+                                const v = e.target.value.replace(/^0+(?=\d)/, '');
+                                const amt = v === '' ? 0 : Number(v);
                                 setEditTripDriverCommission(amt);
+                                setEditTripDriverCommMode('manual');
                                 if (editNetBeforeDr > 0) {
                                   setEditTripDriverCommPercent(Number(((amt / editNetBeforeDr) * 100).toFixed(1)));
                                 }
@@ -12320,7 +12360,13 @@ export default function TransportManagementModule({
                         </td>
                         <td className="py-2 px-3 font-bold text-emerald-700">{t.registrationNumber}</td>
                         <td className="py-2 px-3 text-right font-mono font-bold text-emerald-600">
-                          {formatBDT(t.tripRevenue)}
+                          <div>{formatBDT(t.tripRevenue)}</div>
+                          {(Number(t.tripExpense || 0) > 0 || Number(t.driverCommission || 0) > 0) && (
+                            <div className="text-[9px] text-slate-500 font-normal">
+                              Exp: {formatBDT(t.tripExpense || 0)}
+                              {Number(t.driverCommission || 0) > 0 ? ` • Dr Comm: ${formatBDT(t.driverCommission || 0)}` : ''}
+                            </div>
+                          )}
                         </td>
                       </tr>
                     ))}
