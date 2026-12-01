@@ -24,6 +24,7 @@ export interface ErpUser {
   email: string;
   displayName: string;
   role: UserRole;
+  accountScope?: 'platform' | 'tenant';
   assignedBusinesses: string; // comma-separated business codes or 'ALL'
   permissionsJson: string; // JSON string of PermissionMatrix
   status: 'active' | 'suspended' | 'invited';
@@ -40,6 +41,56 @@ export interface ErpUser {
   address?: string;
   emergencyContact?: string;
   createdAt?: string;
+}
+
+export interface TenantPaymentRecord {
+  id: string;
+  date: string;
+  amount: number;
+  method: string;
+  note?: string;
+  recordedBy: string;
+}
+
+export interface TenantUsageSummary {
+  trucksCount: number;
+  tripsCount: number;
+  usersCount: number;
+  businessesCount: number;
+  poultryCount: number;
+  cattleCount: number;
+  goatCount: number;
+  fishCount: number;
+}
+
+export interface TenantSubscription {
+  id: string;
+  tenantId: string;
+  companyName: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerUserId?: string;
+  contactPhone: string;
+  location?: string;
+  status: 'active' | 'suspended' | 'expired' | 'trial';
+  billingCycle: 'monthly' | 'yearly';
+  subscribedModules: BusinessTemplateType[];
+  maxTrucks: number; // 0 = N/A (if transport not subscribed), -1 = Unlimited, >0 = strict truck slot limit
+  maxUsers: number; // -1 = Unlimited, >0 = strict staff user limit
+  pricePerTruck: number;
+  farmModuleFee: number;
+  discountAmount: number;
+  monthlyFee: number;
+  paymentStatus: 'paid' | 'due' | 'partial';
+  expiryDate: string; // YYYY-MM-DD
+  lastPaymentDate?: string;
+  lastPaymentAmount?: number;
+  notes?: string;
+  paymentHistory?: TenantPaymentRecord[];
+  usage?: TenantUsageSummary;
+  lastLoginAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ErpBusiness {

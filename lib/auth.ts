@@ -22,6 +22,7 @@ export interface SessionPayload {
   ownerId: string;
   email: string;
   role: UserRole;
+  accountScope?: 'platform' | 'tenant';
 }
 
 export interface AuthenticatedErpUser {
@@ -31,6 +32,7 @@ export interface AuthenticatedErpUser {
   email: string;
   displayName: string;
   role: UserRole;
+  accountScope: 'platform' | 'tenant';
   assignedBusinesses: string;
   permissionsJson: string;
   status: 'active' | 'suspended' | 'invited';
@@ -42,6 +44,10 @@ export interface AuthenticatedErpUser {
   designation?: string;
   address?: string;
   emergencyContact?: string;
+}
+
+export function isPlatformOwnerSession(user: Pick<AuthenticatedErpUser, 'role' | 'accountScope'> | null | undefined): boolean {
+  return Boolean(user && user.role === 'super_admin' && user.accountScope !== 'tenant');
 }
 
 export async function signSessionToken(payload: SessionPayload): Promise<string> {
@@ -98,6 +104,16 @@ export async function getSessionUser(): Promise<AuthenticatedErpUser | null> {
   if (!doc) return null;
   if (doc.status !== 'active') return null;
 
+  const accountScope: 'platform' | 'tenant' =
+    doc.accountScope === 'tenant' ? 'tenant' : 'platform';
+
+  if (accountScope === 'tenant') {
+    const tenantDoc = await db.collection('tenants').findOne({ _id: String(doc.ownerId) as unknown as never });
+    if (tenantDoc && tenantDoc.status === 'suspended') {
+      return null;
+    }
+  }
+
   return {
     id: String(doc._id),
     uid: String(doc.uid || doc._id),
@@ -105,6 +121,7 @@ export async function getSessionUser(): Promise<AuthenticatedErpUser | null> {
     email: String(doc.email),
     displayName: String(doc.displayName),
     role: doc.role as UserRole,
+    accountScope,
     assignedBusinesses: String(doc.assignedBusinesses || 'ALL'),
     permissionsJson: String(doc.permissionsJson || '{}'),
     status: doc.status,

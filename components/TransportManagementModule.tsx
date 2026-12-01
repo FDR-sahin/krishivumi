@@ -79,6 +79,8 @@ interface TransportManagementModuleProps {
   actorEmail: string;
   onNotify: (msg: string) => void;
   onBackToDashboard?: () => void;
+  isTenantWorkspace?: boolean;
+  maxTrucks?: number;
   lang?: 'en' | 'bn';
 }
 
@@ -340,6 +342,8 @@ export default function TransportManagementModule({
   actorEmail,
   onNotify,
   onBackToDashboard,
+  isTenantWorkspace = false,
+  maxTrucks,
   lang = 'en',
 }: TransportManagementModuleProps) {
   const bn = false;
@@ -788,9 +792,11 @@ export default function TransportManagementModule({
 
     const vehicleMap = new Map<string, ErpTransportOp>();
 
-    // 1. Seed the default 7 fleet trucks
-    for (const defTruck of default7Fleet) {
-      vehicleMap.set(normalizeReg(defTruck.registrationNumber), defTruck);
+    // 1. Seed legacy default fleet ONLY for non-tenant platform workspace
+    if (!isTenantWorkspace) {
+      for (const defTruck of default7Fleet) {
+        vehicleMap.set(normalizeReg(defTruck.registrationNumber), defTruck);
+      }
     }
 
     // 2. Overlay vehicle records from ops (if user edited driver name, phone, etc.)
@@ -811,7 +817,7 @@ export default function TransportManagementModule({
     }
 
     return Array.from(vehicleMap.values());
-  }, [ops, activeBusiness.id, ownerId, normalizeReg]);
+  }, [ops, activeBusiness.id, ownerId, normalizeReg, isTenantWorkspace]);
 
   const defaultGarmentsContracts: ErpTransportOp[] = useMemo(() => [
     {
@@ -952,16 +958,18 @@ export default function TransportManagementModule({
 
   const allGarmentsContracts = useMemo(() => {
     const fromOps = ops.filter((op) => op.recordType === 'garments_contract');
-    // Combine fromOps with defaultGarmentsContracts without duplicates
+    // Combine fromOps with defaultGarmentsContracts only for legacy non-tenant workspace
     const contractMap = new Map<string, ErpTransportOp>();
-    for (const def of defaultGarmentsContracts) {
-      contractMap.set(def.tripOrVehicleCode || def.id, def);
+    if (!isTenantWorkspace) {
+      for (const def of defaultGarmentsContracts) {
+        contractMap.set(def.tripOrVehicleCode || def.id, def);
+      }
     }
     for (const op of fromOps) {
       contractMap.set(op.tripOrVehicleCode || op.id, op);
     }
     return Array.from(contractMap.values());
-  }, [ops, defaultGarmentsContracts]);
+  }, [ops, defaultGarmentsContracts, isTenantWorkspace]);
 
   // Helper to retrieve which Garments a truck is assigned to
   const getTruckAssignedGarments = useCallback(
@@ -1079,14 +1087,16 @@ export default function TransportManagementModule({
   const allTrips = useMemo(() => {
     const fromOps = ops.filter((op) => op.recordType === 'trip' || (!op.recordType && op.origin));
     const tripMap = new Map<string, ErpTransportOp>();
-    for (const d of defaultGlobalShoesTrips) {
-      tripMap.set(d.tripOrVehicleCode || d.id, d);
+    if (!isTenantWorkspace) {
+      for (const d of defaultGlobalShoesTrips) {
+        tripMap.set(d.tripOrVehicleCode || d.id, d);
+      }
     }
     for (const op of fromOps) {
       tripMap.set(op.tripOrVehicleCode || op.id, op);
     }
     return Array.from(tripMap.values());
-  }, [ops, defaultGlobalShoesTrips]);
+  }, [ops, defaultGlobalShoesTrips, isTenantWorkspace]);
 
   // Helper to determine if a truck is currently on an active trip and when it is expected to return
   const getTruckActiveTrip = useCallback(
@@ -4490,12 +4500,14 @@ export default function TransportManagementModule({
               <Truck className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
                   {activeBusiness.name} — Fleet & Transport Management
                 </h1>
                 <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {allVehicles.length} Trucks
+                  {maxTrucks && maxTrucks > 0
+                    ? `${allVehicles.length} / ${maxTrucks} Trucks Subscribed`
+                    : `${allVehicles.length} Trucks`}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -4519,8 +4531,17 @@ export default function TransportManagementModule({
 
             <button
               type="button"
-              onClick={() => setShowAddVehicleModal(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all"
+              onClick={() => {
+                if (maxTrucks && maxTrucks > 0 && allVehicles.length >= maxTrucks) {
+                  triggerGlobalToast(
+                    `Truck subscription limit reached (${allVehicles.length}/${maxTrucks} trucks). Contact RegardsAgro Support to expand your fleet plan.`,
+                    'info'
+                  );
+                  return;
+                }
+                setShowAddVehicleModal(true);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer"
             >
               <Truck className="h-3.5 w-3.5 text-emerald-600" />
               <span>+ Add Truck</span>
@@ -5111,7 +5132,16 @@ export default function TransportManagementModule({
 
               <button
                 type="button"
-                onClick={() => setShowAddVehicleModal(true)}
+                onClick={() => {
+                  if (maxTrucks && maxTrucks > 0 && allVehicles.length >= maxTrucks) {
+                    triggerGlobalToast(
+                      `Truck subscription limit reached (${allVehicles.length}/${maxTrucks} trucks). Contact RegardsAgro Support to expand your fleet plan.`,
+                      'info'
+                    );
+                    return;
+                  }
+                  setShowAddVehicleModal(true);
+                }}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 shadow-xs cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />

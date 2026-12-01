@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
 import { getDb } from '@/lib/mongodb';
-import { getSessionUser, parseUserPermissions } from '@/lib/auth';
+import {
+  getSessionUser,
+  parseUserPermissions,
+  signSessionToken,
+  buildSessionCookieOptions,
+} from '@/lib/auth';
 import { seedInitialErpDataIfEmptyMongo } from '@/lib/erp-seed';
 import { UserRole } from '@/lib/erp-types';
 
@@ -69,6 +74,34 @@ export async function POST(req: NextRequest) {
     const isBusinessManager = sessionUser.role === 'business_manager';
     const perms = parseUserPermissions(sessionUser.permissionsJson);
     const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+
+    const tenantDoc =
+      sessionUser.accountScope === 'tenant'
+        ? await db.collection('tenants').findOne({ _id: ownerId as unknown as never })
+        : null;
+
+    const assertTenantWriteAccess = (requiredModule?: string): string | null => {
+      if (!tenantDoc) return null;
+      if (tenantDoc.status === 'suspended') {
+        return 'Subscription suspended by administrator. Please contact support.';
+      }
+      if (
+        tenantDoc.status === 'expired' ||
+        (tenantDoc.expiryDate && String(tenantDoc.expiryDate) < todayStr)
+      ) {
+        return 'Your subscription has expired. Please renew your plan to continue adding or modifying records.';
+      }
+      if (
+        requiredModule &&
+        ['transport', 'poultry', 'cattle', 'goat', 'fish'].includes(requiredModule) &&
+        Array.isArray(tenantDoc.subscribedModules) &&
+        !tenantDoc.subscribedModules.includes(requiredModule)
+      ) {
+        return `Module "${requiredModule}" is not included in your active subscription plan.`;
+      }
+      return null;
+    };
 
     const checkBusinessAccess = (businessId?: string) => {
       if (isSuperAdmin || isSuperManager || sessionUser.assignedBusinesses === 'ALL') return true;
@@ -76,6 +109,18 @@ export async function POST(req: NextRequest) {
       const allowed = sessionUser.assignedBusinesses.split(',').map((s) => s.trim());
       return allowed.includes(businessId);
     };
+
+    if (
+      tenantDoc &&
+      action !== 'updateUserProfile' &&
+      action !== 'markNotificationAsRead' &&
+      action !== 'logAuditEvent'
+    ) {
+      const writeErr = assertTenantWriteAccess();
+      if (writeErr) {
+        return NextResponse.json({ ok: false, error: writeErr }, { status: 403 });
+      }
+    }
 
     switch (action) {
       case 'seedInitialErpDataIfEmpty': {
@@ -104,6 +149,24 @@ export async function POST(req: NextRequest) {
           );
         }
         const input = payload.input as Record<string, unknown>;
+        const requestedTpl = String(input.templateType || 'custom');
+        if (
+          tenantDoc &&
+          (!Array.isArray(tenantDoc.subscribedModules) ||
+            !tenantDoc.subscribedModules.includes(requestedTpl))
+        ) {
+          return NextResponse.json(
+            {
+              ok: false,
+              error: `Business template "${requestedTpl}" is not enabled on your subscription plan.`,
+            },
+            { status: 403 }
+          );
+        }
+        const modErr = assertTenantWriteAccess(requestedTpl);
+        if (modErr) {
+          return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
+        }
         const id = cleanId('biz');
         await db.collection('businesses').insertOne({
           _id: id,
@@ -513,6 +576,8 @@ export async function POST(req: NextRequest) {
       }
 
       case 'createPoultryBatchRecord': {
+        const modErr = assertTenantWriteAccess('poultry');
+        if (modErr) return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
         const input = payload.input as Record<string, unknown>;
         const bizId = cap(input.businessId, 128);
         if (!checkBusinessAccess(bizId)) {
@@ -598,12 +663,14 @@ export async function POST(req: NextRequest) {
 
       case 'createLivestockAnimalRecord': {
         const input = payload.input as Record<string, unknown>;
+        const species = String(input.species || input.animalType || 'cattle');
+        const modErr = assertTenantWriteAccess(species === 'goat' ? 'goat' : 'cattle');
+        if (modErr) return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
         const bizId = cap(input.businessId, 128);
         if (!checkBusinessAccess(bizId)) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
         const id = cleanId('live');
-        const species = String(input.species || 'cattle');
         await db.collection('livestock_records').insertOne({
           ...input,
           _id: id,
@@ -681,6 +748,8 @@ export async function POST(req: NextRequest) {
       }
 
       case 'createFishCycleRecord': {
+        const modErr = assertTenantWriteAccess('fish');
+        if (modErr) return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
         const input = payload.input as Record<string, unknown>;
         const bizId = cap(input.businessId, 128);
         if (!checkBusinessAccess(bizId)) {
@@ -759,10 +828,26 @@ export async function POST(req: NextRequest) {
       }
 
       case 'createTransportOpRecord': {
+        const modErr = assertTenantWriteAccess('transport');
+        if (modErr) return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
         const input = payload.input as Record<string, unknown>;
         const bizId = cap(input.businessId, 128);
         if (!checkBusinessAccess(bizId)) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
+        }
+        if (input.recordType === 'vehicle' && tenantDoc && Number(tenantDoc.maxTrucks) > 0) {
+          const currentTruckCount = await db
+            .collection('transport_ops')
+            .countDocuments({ ownerId, recordType: 'vehicle' });
+          if (currentTruckCount >= Number(tenantDoc.maxTrucks)) {
+            return NextResponse.json(
+              {
+                ok: false,
+                error: `Subscription Truck Limit Reached (${currentTruckCount}/${tenantDoc.maxTrucks} trucks). Please contact RegardsAgro Admin to increase your truck slots.`,
+              },
+              { status: 403 }
+            );
+          }
         }
         const id = cleanId('trp');
         await db.collection('transport_ops').insertOne({
@@ -1124,6 +1209,18 @@ export async function POST(req: NextRequest) {
             { status: 403 }
           );
         }
+        if (tenantDoc && Number(tenantDoc.maxUsers) > 0) {
+          const userCount = await db.collection('users').countDocuments({ ownerId });
+          if (userCount >= Number(tenantDoc.maxUsers)) {
+            return NextResponse.json(
+              {
+                ok: false,
+                error: `User/Staff Limit Reached (${userCount}/${tenantDoc.maxUsers} users). Upgrade your plan to add more staff accounts.`,
+              },
+              { status: 403 }
+            );
+          }
+        }
         const input = payload.input as {
           email: string;
           displayName: string;
@@ -1209,6 +1306,7 @@ export async function POST(req: NextRequest) {
           displayName: cap(input.displayName, 120),
           passwordHash,
           role: safeRole,
+          accountScope: sessionUser.accountScope,
           assignedBusinesses: assignedBiz,
           permissionsJson: cap(input.permissionsJson || '{}', 4000),
           status: input.status || 'active',
@@ -1444,6 +1542,40 @@ export async function POST(req: NextRequest) {
           setFields.passwordHash = await bcrypt.hash(updates.password.trim(), 10);
         }
 
+        // Allow changing login email safely (checks global uniqueness)
+        let updatedLoginEmail: string | undefined;
+        const requestedNewEmail =
+          updates.email && typeof updates.email === 'string'
+            ? updates.email.trim().toLowerCase()
+            : '';
+        if (requestedNewEmail && requestedNewEmail.includes('@')) {
+          const existingTargetUser = await db.collection('users').findOne({
+            $or: [
+              { _id: userIdToUpdate as unknown as never },
+              { id: userIdToUpdate },
+              { uid: userIdToUpdate },
+              ...(isSelf ? [{ email: sessionUser.email }] : []),
+            ] as never,
+          });
+          if (
+            existingTargetUser &&
+            requestedNewEmail !== String(existingTargetUser.email || '').toLowerCase()
+          ) {
+            const emailConflict = await db.collection('users').findOne({
+              email: requestedNewEmail,
+              _id: { $ne: existingTargetUser._id },
+            });
+            if (emailConflict) {
+              return NextResponse.json(
+                { ok: false, error: `Email "${requestedNewEmail}" is already registered to another account.` },
+                { status: 409 }
+              );
+            }
+            setFields.email = cap(requestedNewEmail, 160);
+            updatedLoginEmail = cap(requestedNewEmail, 160);
+          }
+        }
+
         // Resilient user query conditions
         const userOrConditions: Record<string, unknown>[] = [
           { _id: userIdToUpdate as unknown as never },
@@ -1453,7 +1585,7 @@ export async function POST(req: NextRequest) {
         if (ObjectId.isValid(userIdToUpdate)) {
           userOrConditions.unshift({ _id: new ObjectId(userIdToUpdate) as unknown as never });
         }
-        if (targetEmail) {
+        if (targetEmail && !updatedLoginEmail) {
           userOrConditions.push({ email: targetEmail });
           userOrConditions.push({ email: targetEmail.toLowerCase() });
         }
@@ -1467,9 +1599,17 @@ export async function POST(req: NextRequest) {
 
         // Resilient update matching _id, id, uid, or email
         await db.collection('users').updateOne(
-          { $or: userOrConditions as never },
+          { ownerId, $or: userOrConditions as never },
           { $set: setFields }
         );
+
+        // If tenant admin changed their own email, keep tenants.ownerEmail in sync
+        if (updatedLoginEmail && tenantDoc && (isSuperAdmin || isSelf)) {
+          await db.collection('tenants').updateOne(
+            { _id: ownerId as unknown as never },
+            { $set: { ownerEmail: updatedLoginEmail, updatedAt: now } }
+          ).catch(() => {});
+        }
 
         // Also sync stakeholder profile if target is an employee or self
         const stkOrConditions: Record<string, unknown>[] = [
@@ -1489,10 +1629,11 @@ export async function POST(req: NextRequest) {
         await db
           .collection('stakeholders')
           .updateOne(
-            { $or: stkOrConditions as never },
+            { ownerId, $or: stkOrConditions as never },
             {
               $set: {
                 ...(resolvedName ? { name: cap(resolvedName, 120) } : {}),
+                ...(updatedLoginEmail ? { email: updatedLoginEmail } : {}),
                 ...(updates.phone !== undefined ? { phone: cap(updates.phone, 40) } : {}),
                 ...(updates.nidNumber !== undefined ? { nidNumber: cap(updates.nidNumber, 50) } : {}),
                 ...(updates.designation !== undefined ? { designationOrCategory: cap(updates.designation, 100) } : {}),
@@ -1505,25 +1646,24 @@ export async function POST(req: NextRequest) {
           )
           .catch(() => {});
 
-        // If photoUrl was updated, propagate it to all past journal entries & audit logs of this user
+        // If photoUrl was updated, propagate it strictly within this tenant ownerId
         if (updates.photoUrl) {
-          const syncEmail = targetEmail || sessionUser.email;
+          const syncEmail = updatedLoginEmail || targetEmail || sessionUser.email;
           const syncConditions: Record<string, unknown>[] = [
             { actorEmail: syncEmail },
             { actorEmail: syncEmail.toLowerCase() },
             { actorName: resolvedName || sessionUser.displayName },
           ];
-          if (isSuperAdmin || isSelf) {
+          if (isSuperAdmin) {
             syncConditions.push({ actorRole: 'super_admin' });
-            syncConditions.push({ actorName: 'sahin miah' });
           }
           await Promise.all([
             db.collection('journal_entries').updateMany(
-              { $or: syncConditions as never },
+              { ownerId, $or: syncConditions as never },
               { $set: { actorPhoto: updates.photoUrl } }
             ),
             db.collection('audit_logs').updateMany(
-              { $or: syncConditions as never },
+              { ownerId, $or: syncConditions as never },
               { $set: { actorPhoto: updates.photoUrl } }
             ),
           ]).catch(() => {});
@@ -1535,10 +1675,28 @@ export async function POST(req: NextRequest) {
           businessId: 'ALL',
           details: `Updated profile details for user "${userIdToUpdate}" by ${sessionUser.displayName} (${sessionUser.role})`,
           severity: 'info',
-          actorEmail,
+          actorEmail: updatedLoginEmail || actorEmail,
           ownerId,
         });
-        return NextResponse.json({ ok: true, photoUrl: updates.photoUrl });
+
+        const res = NextResponse.json({
+          ok: true,
+          photoUrl: updates.photoUrl,
+          email: updatedLoginEmail || sessionUser.email,
+        });
+
+        if (isSelf && updatedLoginEmail) {
+          const freshToken = await signSessionToken({
+            userId: sessionUser.id,
+            ownerId: sessionUser.ownerId,
+            email: updatedLoginEmail,
+            role: sessionUser.role,
+            accountScope: sessionUser.accountScope,
+          });
+          res.cookies.set({ ...buildSessionCookieOptions(), value: freshToken });
+        }
+
+        return res;
       }
 
       case 'createChartOfAccount': {

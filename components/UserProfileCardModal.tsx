@@ -84,6 +84,7 @@ export default function UserProfileCardModal({
 }: UserProfileCardModalProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -91,6 +92,7 @@ export default function UserProfileCardModal({
 
   // Editable Form State
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [nidNumber, setNidNumber] = useState('');
   const [designation, setDesignation] = useState('');
@@ -103,6 +105,7 @@ export default function UserProfileCardModal({
   React.useEffect(() => {
     if (profile) {
       setName(profile.displayName || profile.name || '');
+      setEmail(profile.email || '');
       setPhone(profile.phone || '');
       setNidNumber(profile.nidNumber || '');
       setDesignation(profile.designation || '');
@@ -110,6 +113,7 @@ export default function UserProfileCardModal({
       setEmergencyContact(profile.emergencyContact || '');
       setPhotoUrl(profile.photoUrl || '');
       setNewPassword('');
+      setFormError(null);
       setIsEditing(false);
     }
   }, [profile]);
@@ -162,21 +166,28 @@ export default function UserProfileCardModal({
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!onSave) return;
+    setFormError(null);
+    if (newPassword.trim() && newPassword.trim().length < 6) {
+      setFormError('New password must be at least 6 characters long.');
+      return;
+    }
     setSaving(true);
     try {
       await onSave({
         ...profile,
         name,
+        email: email.trim().toLowerCase(),
         phone,
         nidNumber,
         designation,
         address,
         emergencyContact,
         photoUrl,
+        ...(newPassword.trim().length >= 6 ? { password: newPassword.trim() } : {}),
       });
       setIsEditing(false);
-    } catch (err) {
-      console.error('Failed to save profile:', err);
+    } catch (err: any) {
+      setFormError(err?.message || 'Failed to save profile changes.');
     } finally {
       setSaving(false);
     }
@@ -477,9 +488,15 @@ export default function UserProfileCardModal({
               <div className="border-b border-slate-200 dark:border-slate-800 pb-2">
                 <h3 className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
                   <Edit3 className="h-4 w-4 text-emerald-600" />
-                  <span>{bn ? 'প্রোফাইল তথ্য হালনাগাদ করুন' : 'Update Profile Information'}</span>
+                  <span>{bn ? 'প্রোফাইল তথ্য হালনাগাদ করুন' : 'Update Profile & Login Credentials'}</span>
                 </h3>
               </div>
+
+              {formError && (
+                <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold">
+                  {formError}
+                </div>
+              )}
 
               <div>
                 <label className="block mb-1 font-semibold text-slate-700 dark:text-slate-300">
@@ -492,6 +509,33 @@ export default function UserProfileCardModal({
                   onChange={(e) => setName(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs font-medium"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-2.5 rounded-xl border border-sky-200 dark:border-sky-900/50 bg-sky-50/40 dark:bg-sky-950/20">
+                <div>
+                  <label className="block mb-1 font-semibold text-sky-900 dark:text-sky-300">
+                    Login Email *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block mb-1 font-semibold text-sky-900 dark:text-sky-300">
+                    New Password (Optional)
+                  </label>
+                  <input
+                    type="password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Leave blank to keep current"
+                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-mono"
+                  />
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">

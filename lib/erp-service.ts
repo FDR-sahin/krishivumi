@@ -293,6 +293,7 @@ export async function updateErpUserPermissions(
 export async function updateUserProfile(
   updates: {
     displayName?: string;
+    email?: string;
     phone?: string;
     nidNumber?: string;
     designation?: string;

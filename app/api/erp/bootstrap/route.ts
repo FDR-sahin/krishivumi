@@ -38,6 +38,7 @@ export async function GET() {
     const db = await getDb();
     const ownerFilter = { ownerId: sessionUser.ownerId };
 
+    const isTenantAccount = sessionUser.accountScope === 'tenant';
     const [
       businesses,
       accounts,
@@ -52,6 +53,7 @@ export async function GET() {
       notifications,
       auditLogs,
       erpUsers,
+      tenantDoc,
     ] = await Promise.all([
       db.collection('businesses').find(ownerFilter).toArray(),
       db.collection('accounts').find(ownerFilter).toArray(),
@@ -66,6 +68,9 @@ export async function GET() {
       db.collection('notifications').find(ownerFilter).sort({ createdAt: -1 }).limit(100).toArray(),
       db.collection('audit_logs').find(ownerFilter).sort({ createdAt: -1 }).limit(200).toArray(),
       db.collection('users').find({ $or: [ownerFilter, { email: sessionUser.email }] }).toArray(),
+      isTenantAccount
+        ? db.collection('tenants').findOne({ _id: sessionUser.ownerId as unknown as never })
+        : Promise.resolve(null),
     ]);
 
     const isSuperAdmin = sessionUser.role === 'super_admin';
@@ -91,8 +96,22 @@ export async function GET() {
     const perms = parseUserPermissions(sessionUser.permissionsJson);
     const canManageUsers = isSuperAdmin || Boolean(perms.canManageUsers);
 
+    const subscribedModulesSet =
+      tenantDoc && Array.isArray(tenantDoc.subscribedModules)
+        ? new Set((tenantDoc.subscribedModules as string[]).map((m) => String(m)))
+        : null;
+
     const rawFilteredBusinesses = serializeDocs(businesses as Record<string, unknown>[]).filter(
-      (b) => isSuperAdmin || !assignedIds || assignedIds.includes(String(b.id))
+      (b) => {
+        if (b.status === 'inactive') return false;
+        if (subscribedModulesSet) {
+          const tpl = String(b.templateType || '');
+          if (['transport', 'poultry', 'cattle', 'goat', 'fish'].includes(tpl) && !subscribedModulesSet.has(tpl)) {
+            return false;
+          }
+        }
+        return isSuperAdmin || !assignedIds || assignedIds.includes(String(b.id));
+      }
     );
 
     // Deduplicate businesses by code or templateType (ensures Truck & Transport never appears twice)
@@ -155,10 +174,51 @@ export async function GET() {
       designation: formatToEnglishDesignation(String(u.designation || '')),
     }));
 
+    const serializedTransportOps = filterByBiz(transportOps as Record<string, unknown>[]);
+    const serializedPoultry = filterByBiz(poultryBatches as Record<string, unknown>[]);
+    const serializedLivestock = filterByBiz(livestockRecords as Record<string, unknown>[]);
+    const serializedFish = filterByBiz(fishCycles as Record<string, unknown>[]);
+
+    const subscriptionView = tenantDoc
+      ? {
+          id: String(tenantDoc._id),
+          tenantId: String(tenantDoc._id),
+          companyName: String(tenantDoc.companyName || ''),
+          ownerName: String(tenantDoc.ownerName || ''),
+          ownerEmail: String(tenantDoc.ownerEmail || sessionUser.email),
+          contactPhone: String(tenantDoc.contactPhone || ''),
+          location: String(tenantDoc.location || ''),
+          status: String(tenantDoc.status || 'active'),
+          billingCycle: String(tenantDoc.billingCycle || 'monthly'),
+          subscribedModules: Array.isArray(tenantDoc.subscribedModules) ? tenantDoc.subscribedModules : ['transport'],
+          maxTrucks: Number(tenantDoc.maxTrucks ?? 0),
+          maxUsers: Number(tenantDoc.maxUsers ?? -1),
+          pricePerTruck: Number(tenantDoc.pricePerTruck ?? 0),
+          farmModuleFee: Number(tenantDoc.farmModuleFee ?? 0),
+          discountAmount: Number(tenantDoc.discountAmount ?? 0),
+          monthlyFee: Number(tenantDoc.monthlyFee ?? 0),
+          paymentStatus: String(tenantDoc.paymentStatus || 'paid'),
+          expiryDate: String(tenantDoc.expiryDate || ''),
+          lastPaymentDate: tenantDoc.lastPaymentDate ? String(tenantDoc.lastPaymentDate) : undefined,
+          lastPaymentAmount: tenantDoc.lastPaymentAmount !== undefined ? Number(tenantDoc.lastPaymentAmount) : undefined,
+          usage: {
+            trucksCount: (transportOps as Record<string, unknown>[]).filter((t) => t.recordType === 'vehicle').length,
+            tripsCount: (transportOps as Record<string, unknown>[]).filter((t) => t.recordType === 'trip' || (!t.recordType && t.origin)).length,
+            usersCount: (erpUsers as Record<string, unknown>[]).length,
+            businessesCount: sanitizedBusinesses.length,
+            poultryCount: (poultryBatches as Record<string, unknown>[]).length,
+            cattleCount: (livestockRecords as Record<string, unknown>[]).filter((l) => l.animalType !== 'goat').length,
+            goatCount: (livestockRecords as Record<string, unknown>[]).filter((l) => l.animalType === 'goat').length,
+            fishCount: (fishCycles as Record<string, unknown>[]).length,
+          },
+        }
+      : null;
+
     return NextResponse.json({
       ok: true,
       hasSuperAdmin,
       user: sessionUser,
+      subscription: subscriptionView,
       data: {
         businesses: sanitizedBusinesses,
         accounts: sanitizedAccounts,
@@ -166,10 +226,10 @@ export async function GET() {
         inventoryItems: filterByBiz(inventoryItems as Record<string, unknown>[]),
         stockMovements: filterByBiz(stockMovements as Record<string, unknown>[]),
         stakeholders: sanitizedStakeholders,
-        poultryBatches: filterByBiz(poultryBatches as Record<string, unknown>[]),
-        livestockRecords: filterByBiz(livestockRecords as Record<string, unknown>[]),
-        fishCycles: filterByBiz(fishCycles as Record<string, unknown>[]),
-        transportOps: filterByBiz(transportOps as Record<string, unknown>[]),
+        poultryBatches: serializedPoultry,
+        livestockRecords: serializedLivestock,
+        fishCycles: serializedFish,
+        transportOps: serializedTransportOps,
         notifications: filterByBiz(notifications as Record<string, unknown>[], true),
         auditLogs: isSuperAdmin
           ? serializeDocs(auditLogs as Record<string, unknown>[])

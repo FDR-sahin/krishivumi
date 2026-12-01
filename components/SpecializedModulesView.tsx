@@ -148,6 +148,8 @@ interface SpecializedModulesViewProps {
   onChangeMonthFilter?: (next: MonthFilterValue) => void;
   currentUser?: ErpUser | { id?: string; email?: string; displayName?: string; photoUrl?: string } | null;
   currentUserPhoto?: string;
+  isTenantWorkspace?: boolean;
+  maxTrucks?: number;
   lang?: 'en' | 'bn';
 }
 
@@ -169,8 +171,10 @@ export default function SpecializedModulesView({
   onBackToDashboard,
   monthFilter: controlledMonthFilter,
   onChangeMonthFilter,
-  currentUser,
-  currentUserPhoto,
+  currentUser = null,
+  currentUserPhoto = '',
+  isTenantWorkspace = false,
+  maxTrucks,
   lang = 'en',
 }: SpecializedModulesViewProps) {
   const tpl = activeBusiness.templateType;
@@ -818,6 +822,8 @@ export default function SpecializedModulesView({
           actorEmail={actorEmail}
           onNotify={notify}
           onBackToDashboard={onBackToDashboard}
+          isTenantWorkspace={isTenantWorkspace}
+          maxTrucks={maxTrucks}
           lang={lang}
         />
       ) : (

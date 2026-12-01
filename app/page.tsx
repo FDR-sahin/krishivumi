@@ -40,6 +40,9 @@ import {
   Banknote,
   ArrowRight,
   Calendar,
+  Sliders,
+  CreditCard,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -74,6 +77,7 @@ import {
   ErpAuditLog,
   ErpUser,
   UserRole,
+  TenantSubscription,
   formatBDT,
   formatToEnglishBusiness,
   formatToEnglishCategory,
@@ -95,9 +99,11 @@ import ClientWorkflowGuideModal from '@/components/ClientWorkflowGuideModal';
 import { getEnterprisePayrollSummary } from '@/lib/payroll-utils';
 import UserProfileCardModal, { UserProfileData } from '@/components/UserProfileCardModal';
 import GlobalToastAndConfirmModal, { triggerGlobalToast, triggerConfirmDelete } from '@/components/GlobalToastAndConfirmModal';
+import SaasAdminConsole from '@/components/SaasAdminConsole';
 
 type NavSection =
   | 'dashboard'
+  | 'saas_admin'
   | 'business_detail'
   | 'accounting'
   | 'inventory'
@@ -290,6 +296,7 @@ export default function AgroErpApp() {
   const [notifications, setNotifications] = useState<ErpNotification[]>(() => getInitialCachedData('notifications', []));
   const [auditLogs, setAuditLogs] = useState<ErpAuditLog[]>(() => getInitialCachedData('auditLogs', []));
   const [erpUsers, setErpUsers] = useState<ErpUser[]>(() => getInitialCachedData('erpUsers', []));
+  const [subscription, setSubscription] = useState<TenantSubscription | null>(null);
   const [viewingProfile, setViewingProfile] = useState<UserProfileData | null>(null);
 
   const openActorProfile = useCallback(
@@ -434,51 +441,63 @@ export default function AgroErpApp() {
             ...payloadData,
           }),
         });
-        if (res.ok) {
-          const isSelf = !updated.id || (user && (updated.id === user.id || updated.email === user.email));
-          if (isSelf && user) {
-            const nextPhoto = updated.photoUrl !== undefined ? updated.photoUrl : user.photoUrl;
-            if (nextPhoto && typeof window !== 'undefined') {
+        const respJson = await res.json().catch(() => ({}));
+        if (!res.ok || !respJson.ok) {
+          throw new Error(respJson.error || 'Failed to update profile');
+        }
+        const savedEmail = String(respJson.email || targetEmail || user?.email || '');
+        const isSelf = !updated.id || (user && (updated.id === user.id || updated.email === user.email));
+        if (isSelf && user) {
+          const nextPhoto = updated.photoUrl !== undefined ? updated.photoUrl : user.photoUrl;
+          if (nextPhoto && typeof window !== 'undefined') {
+            try {
+              localStorage.setItem('krishi_saved_photo_' + user.id, nextPhoto);
+              localStorage.setItem('krishi_saved_photo_self', nextPhoto);
+            } catch {}
+          }
+          setUser((prev) => {
+            if (!prev) return null;
+            const nextUser = {
+              ...prev,
+              email: savedEmail || prev.email,
+              displayName: resolvedName || prev.displayName,
+              phone: updated.phone !== undefined ? updated.phone : prev.phone,
+              nidNumber: updated.nidNumber !== undefined ? updated.nidNumber : prev.nidNumber,
+              designation: updated.designation !== undefined ? updated.designation : prev.designation,
+              address: updated.address !== undefined ? updated.address : prev.address,
+              emergencyContact: updated.emergencyContact !== undefined ? updated.emergencyContact : prev.emergencyContact,
+              photoUrl: nextPhoto,
+            };
+            if (typeof window !== 'undefined') {
               try {
-                localStorage.setItem('krishi_saved_photo_' + user.id, nextPhoto);
-                localStorage.setItem('krishi_saved_photo_self', nextPhoto);
+                localStorage.setItem(KRISHI_AUTH_CACHE_KEY, JSON.stringify(nextUser));
               } catch {}
             }
-            setUser((prev) =>
-              prev
-                ? {
-                    ...prev,
-                    displayName: resolvedName || prev.displayName,
-                    phone: updated.phone !== undefined ? updated.phone : prev.phone,
-                    nidNumber: updated.nidNumber !== undefined ? updated.nidNumber : prev.nidNumber,
-                    designation: updated.designation !== undefined ? updated.designation : prev.designation,
-                    address: updated.address !== undefined ? updated.address : prev.address,
-                    emergencyContact: updated.emergencyContact !== undefined ? updated.emergencyContact : prev.emergencyContact,
-                    photoUrl: nextPhoto,
-                  }
-                : null
-            );
-          }
-          setErpUsers((prev) =>
-            prev.map((u) =>
-              u.id === targetUserId || u.email === targetEmail
-                ? {
-                    ...u,
-                    displayName: resolvedName || u.displayName,
-                    phone: updated.phone !== undefined ? updated.phone : u.phone,
-                    nidNumber: updated.nidNumber !== undefined ? updated.nidNumber : u.nidNumber,
-                    designation: updated.designation !== undefined ? updated.designation : u.designation,
-                    address: updated.address !== undefined ? updated.address : u.address,
-                    emergencyContact: updated.emergencyContact !== undefined ? updated.emergencyContact : u.emergencyContact,
-                    photoUrl: updated.photoUrl !== undefined ? updated.photoUrl : u.photoUrl,
-                  }
-                : u
-            )
-          );
-          setViewingProfile(null);
+            return nextUser;
+          });
         }
-      } catch (e) {
+        setErpUsers((prev) =>
+          prev.map((u) =>
+            u.id === targetUserId || u.email === targetEmail
+              ? {
+                  ...u,
+                  email: savedEmail || u.email,
+                  displayName: resolvedName || u.displayName,
+                  phone: updated.phone !== undefined ? updated.phone : u.phone,
+                  nidNumber: updated.nidNumber !== undefined ? updated.nidNumber : u.nidNumber,
+                  designation: updated.designation !== undefined ? updated.designation : u.designation,
+                  address: updated.address !== undefined ? updated.address : u.address,
+                  emergencyContact: updated.emergencyContact !== undefined ? updated.emergencyContact : u.emergencyContact,
+                  photoUrl: updated.photoUrl !== undefined ? updated.photoUrl : u.photoUrl,
+                }
+              : u
+          )
+        );
+        triggerGlobalToast('Profile & login credentials updated!', 'success');
+        setViewingProfile(null);
+      } catch (e: any) {
         console.error('Failed to update profile:', e);
+        throw e;
       }
     },
     [user]
@@ -503,6 +522,7 @@ export default function AgroErpApp() {
         ok?: boolean;
         hasSuperAdmin?: boolean;
         user?: AuthenticatedErpUser;
+        subscription?: TenantSubscription | null;
         data?: {
           businesses: ErpBusiness[];
           accounts: ErpAccount[];
@@ -531,6 +551,7 @@ export default function AgroErpApp() {
         if (json.hasSuperAdmin !== undefined) {
           setHasSuperAdmin(Boolean(json.hasSuperAdmin));
         }
+        setSubscription(json.subscription ?? null);
         setBusinesses(json.data.businesses || []);
         setAccounts(json.data.accounts || []);
         setJournalEntries(json.data.journalEntries || []);
@@ -714,7 +735,16 @@ export default function AgroErpApp() {
 
   const handleSignOut = async () => {
     await fetch('/api/auth/logout', { method: 'POST' });
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.removeItem(KRISHI_ERP_CACHE_KEY);
+        localStorage.removeItem(KRISHI_AUTH_CACHE_KEY);
+        localStorage.removeItem('krishi_saved_photo_self');
+      } catch {}
+    }
     setUser(null);
+    setSubscription(null);
+    setSelectedBusinessId(null);
     setBusinesses([]);
     setAccounts([]);
     setJournalEntries([]);
@@ -1230,6 +1260,7 @@ export default function AgroErpApp() {
           setUserRole(loggedInUser.role);
           setAssignedBusinessFilter(loggedInUser.assignedBusinesses || 'ALL');
           setActiveNav('dashboard');
+          void loadBootstrapData();
         }}
       />
     );
@@ -1278,6 +1309,7 @@ export default function AgroErpApp() {
 
   const activePageTitle = (() => {
     if (activeNav === 'dashboard') return bn ? 'এক্সিকিউটিভ ড্যাশবোর্ড' : 'Executive Dashboard';
+    if (activeNav === 'saas_admin') return 'SaaS Clients & Subscription Control';
     if (activeNav === 'business_detail' && activeBusinessObj) {
       return bn ? activeBusinessObj.nameBn || activeBusinessObj.name : activeBusinessObj.name;
     }
@@ -1351,6 +1383,26 @@ export default function AgroErpApp() {
                   <span className="truncate">{bn ? 'মূল ড্যাশবোর্ড' : 'Executive Overview'}</span>
                 )}
               </button>
+
+              {user.role === 'super_admin' && user.accountScope !== 'tenant' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveNav('saas_admin');
+                    setMobileDrawerOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                    activeNav === 'saas_admin'
+                      ? 'bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-700 text-white shadow-lg shadow-sky-950/40 ring-1 ring-white/15'
+                      : 'text-sky-300 hover:text-white hover:bg-sky-950/50 border border-sky-500/20'
+                  }`}
+                >
+                  <Sliders className="h-4 w-4 shrink-0" />
+                  {expanded && (
+                    <span className="truncate">SaaS Clients &amp; Plans</span>
+                  )}
+                </button>
+              )}
             </div>
 
             {/* Business Units Section */}
@@ -1879,6 +1931,78 @@ export default function AgroErpApp() {
                 className="pointer-events-none fixed inset-0 z-0 opacity-[0.04] dark:opacity-[0.03] bg-cover bg-center bg-no-repeat mix-blend-multiply dark:mix-blend-screen filter saturate-50"
                 style={{ backgroundImage: `url('/images/agro_fields_brand.jpg')` }}
               />
+              {/* Client Tenant Subscription Plan Status Banner */}
+              {user.accountScope === 'tenant' && subscription && (
+                <div
+                  className={`rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    subscription.status === 'expired' ||
+                    (subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10))
+                      ? 'border-rose-300 bg-rose-50/90 dark:bg-rose-950/30 dark:border-rose-900/60'
+                      : 'border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/20 dark:border-emerald-900/50'
+                  }`}
+                >
+                  <div className="flex items-start sm:items-center gap-3">
+                    <div
+                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                        subscription.status === 'expired' ||
+                        (subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10))
+                          ? 'bg-rose-600 text-white'
+                          : 'bg-emerald-600 text-white'
+                      }`}
+                    >
+                      {subscription.status === 'expired' ||
+                      (subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10)) ? (
+                        <AlertTriangle className="h-4 w-4" />
+                      ) : (
+                        <CreditCard className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2 text-xs font-black text-slate-900 dark:text-white">
+                        <span>{subscription.companyName} — Subscription Plan</span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                            subscription.status === 'expired' ||
+                            (subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10))
+                              ? 'bg-rose-100 text-rose-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10)
+                            ? 'Expired (Read-Only)'
+                            : subscription.status}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                        <span>
+                          Modules: <b className="uppercase">{subscription.subscribedModules.join(', ')}</b>
+                        </span>
+                        {subscription.subscribedModules.includes('transport') && (
+                          <span>
+                            Fleet Quota:{' '}
+                            <b>
+                              {subscription.usage?.trucksCount ?? 0} /{' '}
+                              {subscription.maxTrucks > 0 ? `${subscription.maxTrucks} Trucks` : 'Unlimited'}
+                            </b>
+                          </span>
+                        )}
+                        <span>
+                          Expires: <b className="font-mono">{subscription.expiryDate || 'Active'}</b>
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="text-left sm:text-right shrink-0">
+                    <div className="text-xs font-black font-mono text-emerald-700 dark:text-emerald-400">
+                      {formatBDT(subscription.monthlyFee)} / {subscription.billingCycle === 'yearly' ? 'yr' : 'mo'}
+                    </div>
+                    <div className="text-[10px] text-slate-500">
+                      Contact provider to add/remove trucks
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* 12-Month Period Filter Bar (English) */}
               <MonthFilterBar value={monthFilter} onChange={setMonthFilter} bn={false} />
 
@@ -2562,6 +2686,11 @@ export default function AgroErpApp() {
             </div>
           )}
 
+          {/* VIEW 1B: PLATFORM OWNER SAAS SUBSCRIPTION & CLIENT CONSOLE */}
+          {activeNav === 'saas_admin' &&
+            user.role === 'super_admin' &&
+            user.accountScope !== 'tenant' && <SaasAdminConsole />}
+
           {/* VIEW 2: DEDICATED BUSINESS-SPECIFIC OPERATIONAL WORKSPACE */}
           {activeNav === 'business_detail' && activeBusinessObj && (
             <SpecializedModulesView
@@ -2584,6 +2713,8 @@ export default function AgroErpApp() {
               onChangeMonthFilter={setMonthFilter}
               currentUser={user}
               currentUserPhoto={user.photoUrl}
+              isTenantWorkspace={user.accountScope === 'tenant'}
+              maxTrucks={subscription?.maxTrucks}
               lang={lang}
             />
           )}
@@ -2804,6 +2935,9 @@ export default function AgroErpApp() {
         ownerId={user.ownerId}
         actorEmail={user.email || 'admin@regardsagro.bd'}
         userRole={userRole}
+        allowedTemplateTypes={
+          user.accountScope === 'tenant' ? subscription?.subscribedModules : undefined
+        }
         onSuccess={(newBizId) => {
           setSelectedBusinessId(newBizId);
           setActiveNav('dashboard');

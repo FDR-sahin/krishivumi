@@ -24,6 +24,7 @@ interface AddBusinessWizardModalProps {
   ownerId: string;
   actorEmail: string;
   userRole: string;
+  allowedTemplateTypes?: BusinessTemplateType[];
   onSuccess: (newBusinessId: string) => void;
 }
 
@@ -55,6 +56,7 @@ export default function AddBusinessWizardModal({
   ownerId,
   actorEmail,
   userRole,
+  allowedTemplateTypes,
   onSuccess,
 }: AddBusinessWizardModalProps) {
   const [mode, setMode] = useState<'template' | 'custom'>('template');
@@ -194,33 +196,35 @@ export default function AddBusinessWizardModal({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Option Switcher */}
-          <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setMode('template')}
-              className={`py-2.5 px-4 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                mode === 'template'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              Option A: Use Existing Agro Template
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('custom');
-                setSelectedTemplate('custom');
-              }}
-              className={`py-2.5 px-4 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
-                mode === 'custom'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              Option B: Create Custom Business
-            </button>
-          </div>
+          {!allowedTemplateTypes && (
+            <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setMode('template')}
+                className={`py-2.5 px-4 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  mode === 'template'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
+              >
+                Option A: Use Existing Agro Template
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('custom');
+                  setSelectedTemplate('custom');
+                }}
+                className={`py-2.5 px-4 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                  mode === 'custom'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                }`}
+              >
+                Option B: Create Custom Business
+              </button>
+            </div>
+          )}
 
           {mode === 'template' && (
             <div>
@@ -228,7 +232,9 @@ export default function AddBusinessWizardModal({
                 Select Specialized Business Template
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                {BUSINESS_TEMPLATES.map((tpl) => {
+                {BUSINESS_TEMPLATES.filter(
+                  (tpl) => !allowedTemplateTypes || allowedTemplateTypes.includes(tpl.templateType)
+                ).map((tpl) => {
                   const active = selectedTemplate === tpl.templateType;
                   return (
                     <button

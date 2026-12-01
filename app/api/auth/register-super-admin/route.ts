@@ -94,6 +94,7 @@ export async function POST(req: NextRequest) {
       displayName: displayName.slice(0, 120),
       passwordHash,
       role: 'super_admin' as const,
+      accountScope: 'platform' as const,
       assignedBusinesses: 'ALL',
       permissionsJson: fullPermissions,
       status: 'active' as const,
@@ -128,6 +129,7 @@ export async function POST(req: NextRequest) {
       ownerId: uid,
       email,
       role: 'super_admin',
+      accountScope: 'platform',
     });
 
     const userView: AuthenticatedErpUser = {
@@ -137,6 +139,7 @@ export async function POST(req: NextRequest) {
       email,
       displayName: userDoc.displayName,
       role: 'super_admin',
+      accountScope: 'platform',
       assignedBusinesses: 'ALL',
       permissionsJson: fullPermissions,
       status: 'active',

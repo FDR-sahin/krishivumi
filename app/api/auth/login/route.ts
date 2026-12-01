@@ -45,6 +45,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const accountScope: 'platform' | 'tenant' =
+      userDoc.accountScope === 'tenant' ? 'tenant' : 'platform';
+
+    if (accountScope === 'tenant') {
+      const tenantDoc = await db
+        .collection('tenants')
+        .findOne({ _id: String(userDoc.ownerId) as unknown as never });
+      if (tenantDoc && tenantDoc.status === 'suspended') {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              'Your company subscription has been suspended. Please contact your software provider to reactivate access.',
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const nowIso = new Date().toISOString();
     await db
       .collection('users')
@@ -77,6 +96,7 @@ export async function POST(req: NextRequest) {
       ownerId,
       email: String(userDoc.email),
       role,
+      accountScope,
     });
 
     const userView: AuthenticatedErpUser = {
@@ -86,6 +106,7 @@ export async function POST(req: NextRequest) {
       email: String(userDoc.email),
       displayName: String(userDoc.displayName),
       role,
+      accountScope,
       assignedBusinesses: String(userDoc.assignedBusinesses || 'ALL'),
       permissionsJson: String(userDoc.permissionsJson || '{}'),
       status: userDoc.status,
