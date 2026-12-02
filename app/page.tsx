@@ -283,8 +283,12 @@ export default function AgroErpApp() {
   const [userRole, setUserRole] = useState<UserRole>(() => getInitialCachedUser()?.role || 'super_admin');
   const [assignedBusinessFilter, setAssignedBusinessFilter] = useState<string>(() => getInitialCachedUser()?.assignedBusinesses || 'ALL');
 
-  // Search, Filter, Sort & Pagination for Business Grid
+  // Global Quick Search & Filter State
   const [globalSearch, setGlobalSearch] = useState('');
+  const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
+  const [searchActiveIdx, setSearchActiveIdx] = useState(0);
+  const searchBoxRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [bizStatusFilter, setBizStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [bizSortBy, setBizSortBy] = useState<'name' | 'revenue' | 'profit'>('revenue');
   const [currentPage, setCurrentPage] = useState(1);
@@ -1360,6 +1364,393 @@ export default function AgroErpApp() {
     }));
   }, [postedJournals, bn]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        setSearchDropdownOpen(true);
+      } else if (e.key === 'Escape') {
+        setSearchDropdownOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchDropdownOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
+
+  const globalSearchResults = useMemo(() => {
+    const q = globalSearch.trim().toLowerCase();
+    if (!q || !user) return [];
+
+    type QuickSearchResultItem = {
+      id: string;
+      group: string;
+      title: string;
+      subtitle: string;
+      badge?: string;
+      action: () => void;
+    };
+
+    const results: QuickSearchResultItem[] = [];
+    const accessibleBizMap = new Map(
+      accessibleBusinesses.filter((b) => b.status !== 'archived').map((b) => [b.id, b])
+    );
+    const isRestrictedScope =
+      userRole !== 'super_admin' && userRole !== 'super_manager' && assignedBusinessFilter !== 'ALL';
+    const canAccessRecord = (bizId?: string) => {
+      if (!bizId) return false;
+      if (bizId === 'ALL') return !isRestrictedScope;
+      return accessibleBizMap.has(bizId);
+    };
+    const openBusiness = (bizId: string) => {
+      setSelectedBusinessId(bizId);
+      setActiveNav('business_detail');
+      setSearchDropdownOpen(false);
+    };
+
+    // 1. Accessible Business Units
+    let bizCount = 0;
+    for (const b of accessibleBusinesses) {
+      if (b.status === 'archived') continue;
+      if (
+        b.name.toLowerCase().includes(q) ||
+        (b.nameBn && b.nameBn.toLowerCase().includes(q)) ||
+        b.code.toLowerCase().includes(q) ||
+        b.category.toLowerCase().includes(q) ||
+        b.location.toLowerCase().includes(q) ||
+        (b.managerName && b.managerName.toLowerCase().includes(q))
+      ) {
+        results.push({
+          id: `biz-${b.id}`,
+          group: 'Business Units',
+          title: bn ? b.nameBn || b.name : b.name,
+          subtitle: `${b.code} • ${b.location || b.category}`,
+          badge: b.templateType.toUpperCase(),
+          action: () => openBusiness(b.id),
+        });
+        bizCount++;
+        if (bizCount >= 4) break;
+      }
+    }
+
+    // 2. Transport Fleet, Trips, Fuel, Service & Contracts (scoped to accessible transport units)
+    let trCount = 0;
+    for (const op of transportOps) {
+      if (!accessibleBizMap.has(op.businessId)) continue;
+      const hay = [
+        op.tripOrVehicleCode,
+        op.registrationNumber,
+        op.truckName,
+        op.brand,
+        op.model,
+        op.driverName,
+        op.driverPhone,
+        op.challanNumber,
+        op.orderNumber,
+        op.customerName,
+        op.clientName,
+        op.origin,
+        op.destination,
+        op.cargoDetails,
+        op.fuelStation,
+        op.assignedGarments,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (!hay.includes(q)) continue;
+
+      const rType = op.recordType || (op.origin ? 'trip' : 'vehicle');
+      let title = op.registrationNumber || op.tripOrVehicleCode;
+      let subtitle = '';
+      let badge = 'FLEET';
+      if (rType === 'vehicle') {
+        title = `${op.registrationNumber}${op.truckName ? ` (${op.truckName})` : ''}`;
+        subtitle = `Driver: ${op.driverName || 'Unassigned'} • ${op.vehicleType || 'Commercial Truck'}`;
+        badge = 'TRUCK';
+      } else if (rType === 'garment_contract') {
+        title = op.clientName || op.customerName || 'Garments Contract';
+        subtitle = `${op.factoryLocation || 'RMG Factory'} • ${op.billingType === 'monthly' ? 'Monthly Fixed' : 'Per Trip'}`;
+        badge = 'CONTRACT';
+      } else if (rType === 'fuel') {
+        title = `Fuel: ${op.registrationNumber} (${op.tripOrVehicleCode})`;
+        subtitle = `${op.fuelLitres || 0}L • ${formatBDT(op.fuelCost || 0)} • ${op.fuelStation || op.date}`;
+        badge = 'FUEL';
+      } else if (rType === 'vehicle_maintenance' || rType === 'maintenance') {
+        title = `Service: ${op.registrationNumber} (${op.tripOrVehicleCode})`;
+        subtitle = `${op.cargoDetails || 'Workshop repair'} • ${formatBDT(op.maintenanceCost || 0)}`;
+        badge = 'SERVICE';
+      } else {
+        title = `Trip ${op.challanNumber || op.tripOrVehicleCode} — ${op.registrationNumber}`;
+        subtitle = `${op.origin || 'Origin'} → ${op.destination || 'Dest'} • ${op.customerName || op.driverName || ''}`;
+        badge = 'TRIP';
+      }
+
+      results.push({
+        id: `tr-${op.id}`,
+        group: 'Truck & Transport',
+        title,
+        subtitle,
+        badge,
+        action: () => openBusiness(op.businessId),
+      });
+      trCount++;
+      if (trCount >= 6) break;
+    }
+
+    // 3. Poultry Batches (scoped to accessible poultry units)
+    let pouCount = 0;
+    for (const p of poultryBatches) {
+      if (!accessibleBizMap.has(p.businessId)) continue;
+      const hay = `${p.batchCode} ${p.chickenType} ${p.shedNumber} ${p.supplierName} ${p.status}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+      results.push({
+        id: `pou-${p.id}`,
+        group: 'Poultry Farming',
+        title: `${p.batchCode} — ${p.chickenType} (${p.shedNumber})`,
+        subtitle: `${p.initialQuantity} birds • Supplier: ${p.supplierName || 'Local'} • ${p.status}`,
+        badge: 'POULTRY',
+        action: () => openBusiness(p.businessId),
+      });
+      pouCount++;
+      if (pouCount >= 4) break;
+    }
+
+    // 4. Cattle & Goat Records (scoped to accessible livestock units)
+    let livCount = 0;
+    for (const l of livestockRecords) {
+      if (!accessibleBizMap.has(l.businessId)) continue;
+      const hay = `${l.animalTag} ${l.name} ${l.breed} ${l.species} ${l.healthStatus} ${l.parentTag || ''}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+      results.push({
+        id: `liv-${l.id}`,
+        group: 'Livestock & Dairy',
+        title: `${l.animalTag}${l.name ? ` — ${l.name}` : ''} (${l.breed})`,
+        subtitle: `${l.species.toUpperCase()} • ${l.currentWeightKg} kg • ${l.healthStatus}`,
+        badge: l.species.toUpperCase(),
+        action: () => openBusiness(l.businessId),
+      });
+      livCount++;
+      if (livCount >= 4) break;
+    }
+
+    // 5. Fishery Pond Cycles (scoped to accessible fish units)
+    let fishCount = 0;
+    for (const f of fishCycles) {
+      if (!accessibleBizMap.has(f.businessId)) continue;
+      const hay = `${f.cycleCode} ${f.pondName} ${f.fishSpecies} ${f.location} ${f.status}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+      results.push({
+        id: `fish-${f.id}`,
+        group: 'Fish Farming',
+        title: `${f.pondName} (${f.cycleCode})`,
+        subtitle: `${f.fishSpecies} • ${f.areaDecimals} dec • ${f.location}`,
+        badge: 'FISHERY',
+        action: () => openBusiness(f.businessId),
+      });
+      fishCount++;
+      if (fishCount >= 4) break;
+    }
+
+    // 6. Godown & Inventory Stock (scoped)
+    let invCount = 0;
+    for (const item of inventoryItems) {
+      if (!canAccessRecord(item.businessId)) continue;
+      const hay = `${item.name} ${item.sku} ${item.barcode} ${item.category} ${item.warehouse} ${item.supplierName}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+      results.push({
+        id: `inv-${item.id}`,
+        group: 'Inventory & Stock',
+        title: `${item.name} (${item.sku})`,
+        subtitle: `${item.quantity} ${item.unit} in ${item.warehouse || 'Warehouse'} • ${item.businessName}`,
+        badge: 'STOCK',
+        action: () => {
+          setActiveNav('inventory');
+          setSearchDropdownOpen(false);
+        },
+      });
+      invCount++;
+      if (invCount >= 4) break;
+    }
+
+    // 7. Staff, Drivers, Customers & Suppliers (scoped)
+    let stkCount = 0;
+    for (const s of stakeholders) {
+      if (!canAccessRecord(s.businessId)) continue;
+      const hay = `${s.name} ${s.code} ${s.phone} ${s.designationOrCategory} ${s.businessName} ${s.stakeholderType}`.toLowerCase();
+      if (!hay.includes(q)) continue;
+      results.push({
+        id: `stk-${s.id}`,
+        group: 'People & Parties',
+        title: `${s.name} (${s.designationOrCategory || s.stakeholderType})`,
+        subtitle: `${s.businessName} • ${s.phone || s.code}`,
+        badge: s.stakeholderType.toUpperCase(),
+        action: () => {
+          setActiveNav('stakeholders');
+          setSearchDropdownOpen(false);
+        },
+      });
+      stkCount++;
+      if (stkCount >= 4) break;
+    }
+
+    // 8. Accounting Accounts & Vouchers (hidden from employee role, scoped by business access)
+    if (userRole !== 'employee') {
+      let accCount = 0;
+      for (const a of accounts) {
+        if (!canAccessRecord(a.businessId)) continue;
+        const hay = `${a.name} ${a.code} ${a.accountType} ${a.subType}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+        results.push({
+          id: `acc-${a.id}`,
+          group: 'Accounting & Ledger',
+          title: `[${a.code}] ${a.name}`,
+          subtitle: `${a.accountType.toUpperCase()} • Balance: ${formatBDT(a.balance)}`,
+          badge: 'ACCOUNT',
+          action: () => {
+            setActiveNav('accounting');
+            setSearchDropdownOpen(false);
+          },
+        });
+        accCount++;
+        if (accCount >= 3) break;
+      }
+
+      let jeCount = 0;
+      for (const j of journalEntries) {
+        if (!canAccessRecord(j.businessId)) continue;
+        const hay = `${j.referenceNo} ${j.category} ${j.description} ${j.counterpartyName} ${j.debitAccountName} ${j.creditAccountName} ${j.businessName} ${j.date}`.toLowerCase();
+        if (!hay.includes(q)) continue;
+        results.push({
+          id: `je-${j.id}`,
+          group: 'Accounting & Ledger',
+          title: `${j.referenceNo} — ${formatToEnglishCategory(j.category)}`,
+          subtitle: `${j.date} • ${formatBDT(j.amount)} • ${formatToEnglishBusiness(j.businessName, j.businessId)}`,
+          badge: j.transactionType.toUpperCase(),
+          action: () => {
+            setActiveNav('accounting');
+            setSearchDropdownOpen(false);
+          },
+        });
+        jeCount++;
+        if (jeCount >= 5) break;
+      }
+    }
+
+    // 9. Permitted Navigation Pages / Modules
+    const permittedShortcuts: QuickSearchResultItem[] = [
+      {
+        id: 'nav-dashboard',
+        group: 'Quick Navigation',
+        title: 'Executive Overview',
+        subtitle: 'Consolidated KPIs, revenue charts & recent transactions',
+        badge: 'PAGE',
+        action: () => {
+          setActiveNav('dashboard');
+          setSearchDropdownOpen(false);
+        },
+      },
+      ...(userRole !== 'employee'
+        ? [
+            {
+              id: 'nav-accounting',
+              group: 'Quick Navigation',
+              title: 'Accounting & Ledger',
+              subtitle: 'Cash vaults, bank accounts, journals, P&L & balance sheet',
+              badge: 'PAGE',
+              action: () => {
+                setActiveNav('accounting');
+                setSearchDropdownOpen(false);
+              },
+            },
+            {
+              id: 'nav-reports',
+              group: 'Quick Navigation',
+              title: 'Financial Reports',
+              subtitle: 'Business-wise P&L statements and monthly analytics',
+              badge: 'PAGE',
+              action: () => {
+                setActiveNav('reports');
+                setSearchDropdownOpen(false);
+              },
+            },
+          ]
+        : []),
+      {
+        id: 'nav-inventory',
+        group: 'Quick Navigation',
+        title: 'Inventory & Stock',
+        subtitle: 'Godown stock levels, purchases, issues & supplier inquiry',
+        badge: 'PAGE',
+        action: () => {
+          setActiveNav('inventory');
+          setSearchDropdownOpen(false);
+        },
+      },
+      {
+        id: 'nav-stakeholders',
+        group: 'Quick Navigation',
+        title: 'HR, Payroll & Due',
+        subtitle: 'Workforce directory, monthly salary & customer/vendor dues',
+        badge: 'PAGE',
+        action: () => {
+          setActiveNav('stakeholders');
+          setSearchDropdownOpen(false);
+        },
+      },
+      ...(user.role === 'super_admin' ||
+      user.role === 'super_manager' ||
+      userRole === 'super_admin' ||
+      userRole === 'super_manager'
+        ? [
+            {
+              id: 'nav-security',
+              group: 'Quick Navigation',
+              title: 'Team & Access Control',
+              subtitle: 'Manage user accounts, role permissions & audit logs',
+              badge: 'PAGE',
+              action: () => {
+                setActiveNav('security');
+                setSearchDropdownOpen(false);
+              },
+            },
+          ]
+        : []),
+    ];
+
+    for (const s of permittedShortcuts) {
+      if (`${s.title} ${s.subtitle}`.toLowerCase().includes(q)) {
+        results.push(s);
+      }
+    }
+
+    return results.slice(0, 20);
+  }, [
+    globalSearch,
+    user,
+    accessibleBusinesses,
+    userRole,
+    assignedBusinessFilter,
+    transportOps,
+    poultryBatches,
+    livestockRecords,
+    fishCycles,
+    inventoryItems,
+    stakeholders,
+    accounts,
+    journalEntries,
+    bn,
+  ]);
+
   const renderBusinessIcon = (iconName: string, className = 'h-4 w-4') => {
     switch (iconName) {
       case 'Bird':
@@ -1790,23 +2181,128 @@ export default function AgroErpApp() {
               <span>{bn ? 'লাইভ ক্লাউড সিঙ্ক' : 'Live Sync'}</span>
             </div>
 
-            {/* Global Search */}
-            <div className="relative flex-1 max-w-md">
+            {/* Global Scoped Quick Search */}
+            <div ref={searchBoxRef} className="relative flex-1 max-w-md">
               <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
+                ref={searchInputRef}
                 type="text"
                 value={globalSearch}
+                onFocus={() => setSearchDropdownOpen(true)}
                 onChange={(e) => {
                   setGlobalSearch(e.target.value);
+                  setSearchActiveIdx(0);
+                  setSearchDropdownOpen(true);
                   setCurrentPage(1);
                 }}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    setSearchDropdownOpen(true);
+                    setSearchActiveIdx((prev) =>
+                      globalSearchResults.length > 0 ? (prev + 1) % globalSearchResults.length : 0
+                    );
+                  } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    setSearchActiveIdx((prev) =>
+                      globalSearchResults.length > 0
+                        ? (prev - 1 + globalSearchResults.length) % globalSearchResults.length
+                        : 0
+                    );
+                  } else if (e.key === 'Enter' && searchDropdownOpen && globalSearchResults[searchActiveIdx]) {
+                    e.preventDefault();
+                    globalSearchResults[searchActiveIdx].action();
+                  } else if (e.key === 'Escape') {
+                    setSearchDropdownOpen(false);
+                    searchInputRef.current?.blur();
+                  }
+                }}
                 placeholder={
-                  bn
-                    ? 'ব্যবসা, কোড বা লোকেশন খুঁজুন...'
-                    : 'Search business unit, code, or location...'
+                  accessibleBusinesses.length === 1 && accessibleBusinesses[0]?.templateType === 'transport'
+                    ? 'Quick search trucks, trips, vouchers, stock, or staff...'
+                    : 'Quick search businesses, trucks, batches, vouchers, stock, or staff...'
                 }
-                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/70 pl-9 pr-4 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600 transition-colors"
+                className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/70 pl-9 pr-16 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600 transition-colors"
               />
+              {globalSearch ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGlobalSearch('');
+                    setSearchActiveIdx(0);
+                    searchInputRef.current?.focus();
+                  }}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                  aria-label="Clear search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <kbd className="hidden sm:inline-flex items-center gap-0.5 absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-[10px] font-medium text-slate-400 pointer-events-none">
+                  Ctrl K
+                </kbd>
+              )}
+
+              {searchDropdownOpen && globalSearch.trim().length > 0 && (
+                <div className="absolute left-0 right-0 mt-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl z-50 overflow-hidden">
+                  <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                    <span className="font-medium">
+                      {globalSearchResults.length > 0
+                        ? `${globalSearchResults.length} matching results in your workspace`
+                        : 'Workspace Quick Search'}
+                    </span>
+                    <span className="text-[10px] text-slate-400">
+                      {accessibleBusinesses.length === 1
+                        ? `Scoped: ${accessibleBusinesses[0]?.name}`
+                        : `Scoped: ${accessibleBusinesses.length} units`}
+                    </span>
+                  </div>
+
+                  {globalSearchResults.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                      No matching records found for &ldquo;{globalSearch}&rdquo; within your permitted access.
+                    </div>
+                  ) : (
+                    <div className="max-h-80 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/70">
+                      {globalSearchResults.map((item, idx) => {
+                        const isActive = idx === searchActiveIdx;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onMouseEnter={() => setSearchActiveIdx(idx)}
+                            onClick={() => item.action()}
+                            className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                              isActive
+                                ? 'bg-slate-100 dark:bg-slate-800/80'
+                                : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                  {item.title}
+                                </span>
+                              </div>
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                                {item.subtitle}
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              {item.badge && (
+                                <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                                  {item.badge}
+                                </span>
+                              )}
+                              <ChevronRight className="h-3.5 w-3.5 text-slate-400" />
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
