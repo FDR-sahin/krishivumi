@@ -143,6 +143,7 @@ export interface ErpJournalEntry {
   businessName: string;
   transactionType:
     | 'income'
+    | 'capital'
     | 'expense'
     | 'purchase'
     | 'sale'
@@ -507,6 +508,7 @@ export const JournalEntryInputSchema = z.object({
   businessName: z.string().min(1).max(120),
   transactionType: z.enum([
     'income',
+    'capital',
     'expense',
     'purchase',
     'sale',

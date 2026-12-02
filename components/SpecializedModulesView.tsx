@@ -60,6 +60,7 @@ import {
   deleteStakeholderRecord,
   deleteJournalEntry,
 } from '@/lib/erp-service';
+import { isCapitalOrOpeningJournal, isOperatingRevenueJournal } from '@/lib/finance-utils';
 import PoultryManagementModule from './PoultryManagementModule';
 import LivestockManagementModule from './LivestockManagementModule';
 import FishManagementModule from './FishManagementModule';
@@ -565,7 +566,7 @@ export default function SpecializedModulesView({
 
   // Financial Summary for this business
   const bizRevenue = bizJournals
-    .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+    .filter(isOperatingRevenueJournal)
     .reduce((sum, j) => sum + j.amount, 0);
   const bizExpense = bizJournals
     .filter(
@@ -1005,7 +1006,7 @@ export default function SpecializedModulesView({
             {formatBDT(bizRevenue)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
-            {bn ? `মোট ${bizJournals.filter((j) => j.transactionType === 'sale' || j.transactionType === 'income').length} টি বিক্রয় ভাউচার থেকে` : `From ${bizJournals.filter((j) => j.transactionType === 'sale' || j.transactionType === 'income').length} sales entries`}
+            {bn ? `মোট ${bizJournals.filter(isOperatingRevenueJournal).length} টি বিক্রয় ভাউচার থেকে` : `From ${bizJournals.filter(isOperatingRevenueJournal).length} sales entries`}
           </div>
         </div>
 
@@ -2215,7 +2216,7 @@ export default function SpecializedModulesView({
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {bizJournals.map((j) => {
-                  const isSale = j.transactionType === 'sale' || j.transactionType === 'income';
+                  const isSale = isOperatingRevenueJournal(j) || isCapitalOrOpeningJournal(j);
                   const actorEmail = j.actorEmail || '';
                   const matchedUser = erpUsers.find((u) => u.email?.toLowerCase() === actorEmail.toLowerCase());
                   const actorName = j.actorName || matchedUser?.displayName || (actorEmail.split('@')[0]) || 'RegardsAgro Admin';
@@ -2962,12 +2963,12 @@ export default function SpecializedModulesView({
                         </td>
                         <td
                           className={`py-2 px-3 text-right font-mono font-bold ${
-                            j.transactionType === 'sale' || j.transactionType === 'income'
+                            isOperatingRevenueJournal(j) || isCapitalOrOpeningJournal(j)
                               ? 'text-emerald-600 dark:text-emerald-400'
                               : 'text-rose-600 dark:text-rose-400'
                           }`}
                         >
-                          {j.transactionType === 'sale' || j.transactionType === 'income' ? '+' : '-'}
+                          {isOperatingRevenueJournal(j) || isCapitalOrOpeningJournal(j) ? '+' : '-'}
                           {formatBDT(j.amount)}
                         </td>
                       </tr>

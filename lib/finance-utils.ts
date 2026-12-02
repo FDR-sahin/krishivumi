@@ -2,6 +2,48 @@ import { ErpJournalEntry, ErpTransportOp } from './erp-types';
 import { MonthFilterValue, matchesMonthFilter } from '@/components/MonthFilterBar';
 
 /**
+ * Identifies owner capital injections, initial equity funding, and account opening balance
+ * journals so treasury funding increases Cash/Bank Assets and Owner Equity rather than
+ * inflating Operating Revenue or Net Profit.
+ */
+export function isCapitalOrOpeningJournal(
+  j: Pick<ErpJournalEntry, 'transactionType' | 'category' | 'referenceNo' | 'creditAccountName'>
+): boolean {
+  const txType = String(j.transactionType || '').toLowerCase();
+  if (txType === 'capital' || txType === 'equity') return true;
+  const cat = String(j.category || '').toLowerCase();
+  const ref = String(j.referenceNo || '').toUpperCase();
+  const credit = String(j.creditAccountName || '').toLowerCase();
+  if (
+    cat.includes('owner capital') ||
+    cat.includes('opening balance') ||
+    cat.includes('capital deposit') ||
+    cat.includes('initial capital') ||
+    cat.includes('sponsor equity')
+  ) {
+    return true;
+  }
+  if (ref.startsWith('OPN-')) return true;
+  if (ref.startsWith('DEP-') && (credit.includes('equity') || credit.includes('capital'))) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Returns true strictly for genuine operating sales / revenue journals (excluding
+ * owner capital deposits and account opening balances).
+ */
+export function isOperatingRevenueJournal(
+  j: Pick<ErpJournalEntry, 'transactionType' | 'category' | 'referenceNo' | 'creditAccountName'>
+): boolean {
+  return (
+    (j.transactionType === 'sale' || j.transactionType === 'income') &&
+    !isCapitalOrOpeningJournal(j)
+  );
+}
+
+/**
  * Reconciles posted ledger journals with authoritative Transport operational records
  * (`transportOps`: trips, standalone fuel, standalone workshop maintenance) for a given period.
  *

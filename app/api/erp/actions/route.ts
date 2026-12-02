@@ -1844,7 +1844,7 @@ export async function POST(req: NextRequest) {
             date: new Date().toISOString().split('T')[0],
             businessId,
             businessName: businessId === 'ALL' ? 'Consolidated HQ' : 'Business Unit',
-            transactionType: 'income',
+            transactionType: 'capital',
             category: 'Opening Balance / Initial Capital',
             description: `Opening balance registered for ${name}`,
             debitAccountId: isDebitNormal ? accId : eqAcc ? String(eqAcc._id) : 'EQUITY',
@@ -1926,7 +1926,7 @@ export async function POST(req: NextRequest) {
             date: new Date().toISOString().split('T')[0],
             businessId: 'ALL',
             businessName: 'Consolidated HQ',
-            transactionType: 'income',
+            transactionType: 'capital',
             category: 'Opening Balance / Capital Deposit',
             description: `Opening balance added to ${name}`,
             debitAccountId: accId,
@@ -1999,7 +1999,7 @@ export async function POST(req: NextRequest) {
           date: new Date().toISOString().split('T')[0],
           businessId,
           businessName,
-          transactionType: 'income',
+          transactionType: sourceType === 'income' ? 'income' : 'capital',
           category:
             sourceType === 'income' ? 'Cash / Bank Income Deposit' : 'Owner Capital Deposit',
           description:

@@ -87,7 +87,10 @@ import MonthFilterBar, {
   formatMonthFilterLabel,
 } from './MonthFilterBar';
 import { getPayrollCycleInfo, getEnterprisePayrollSummary } from '@/lib/payroll-utils';
-import { reconcilePeriodJournalsWithTransport } from '@/lib/finance-utils';
+import {
+  isOperatingRevenueJournal,
+  reconcilePeriodJournalsWithTransport,
+} from '@/lib/finance-utils';
 import UserProfileCardModal, { UserProfileData } from './UserProfileCardModal';
 import SalaryManagementTab from './SalaryManagementTab';
 import GodownAndStockTab from './GodownAndStockTab';
@@ -2047,7 +2050,7 @@ export default function CentralAccountingAndInventoryView({
           activeMonthFilter
         );
         const totalPeriodRev = periodJournals
-          .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+          .filter(isOperatingRevenueJournal)
           .reduce((s, j) => s + j.amount, 0);
         const totalPeriodOpExp = periodJournals
           .filter((j) => j.transactionType === 'expense' || j.transactionType === 'purchase')
@@ -2085,7 +2088,7 @@ export default function CentralAccountingAndInventoryView({
             }
             expenseByCategoryMap[key].amount += j.amount;
             expenseByCategoryMap[key].count += 1;
-          } else if (j.transactionType === 'sale' || j.transactionType === 'income') {
+          } else if (isOperatingRevenueJournal(j)) {
             const key = `${engCat}__${engBiz}`;
             if (!revenueByCategoryMap[key]) {
               revenueByCategoryMap[key] = {
@@ -2234,7 +2237,7 @@ export default function CentralAccountingAndInventoryView({
                 {businesses.map((biz) => {
                   const bEntries = periodJournals.filter((j) => j.businessId === biz.id);
                   const rev = bEntries
-                    .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+                    .filter(isOperatingRevenueJournal)
                     .reduce((s, j) => s + j.amount, 0);
                   const exp = bEntries
                     .filter(
@@ -2622,7 +2625,7 @@ export default function CentralAccountingAndInventoryView({
                           matchesMonthFilter(j.date, { year: targetYear, month: m.code })
                       );
                       const rev = mEntries
-                        .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+                        .filter(isOperatingRevenueJournal)
                         .reduce((s, j) => s + j.amount, 0);
                       const opExp = mEntries
                         .filter((j) => j.transactionType === 'expense' || j.transactionType === 'purchase')
@@ -5408,7 +5411,7 @@ export default function CentralAccountingAndInventoryView({
           activeMonthFilter
         );
         const execTotalRev = periodJournals
-          .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+          .filter(isOperatingRevenueJournal)
           .reduce((s, j) => s + j.amount, 0);
         const execTotalOpExp = periodJournals
           .filter((j) => j.transactionType === 'expense' || j.transactionType === 'purchase')
@@ -5524,7 +5527,7 @@ export default function CentralAccountingAndInventoryView({
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
                       {fullBusinessList.map((biz) => {
                         const bRev = periodJournals
-                          .filter((j) => j.businessId === biz.id && (j.transactionType === 'sale' || j.transactionType === 'income'))
+                          .filter((j) => j.businessId === biz.id && isOperatingRevenueJournal(j))
                           .reduce((s, j) => s + j.amount, 0);
                         const bExp = periodJournals
                           .filter((j) => j.businessId === biz.id && (j.transactionType === 'expense' || j.transactionType === 'purchase' || j.transactionType === 'payroll'))

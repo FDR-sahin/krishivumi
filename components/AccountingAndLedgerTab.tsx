@@ -61,6 +61,7 @@ import {
   createChartOfAccount,
   resetDemoLedgerToZero,
 } from '@/lib/erp-service';
+import { isOperatingRevenueJournal } from '@/lib/finance-utils';
 
 const formatCompactBDT = (amt: number): string => {
   if (Math.abs(amt) >= 10000000) return `৳${(amt / 10000000).toFixed(1)}Cr`;
@@ -294,9 +295,9 @@ export default function AccountingAndLedgerTab({
     // Only active, non-reversed posted entries
     const posted = filteredJournalEntries.filter((j) => j.status !== 'reversed');
 
-    // Total Income & Revenue
+    // Total Income & Revenue (excludes owner capital / opening balance injections)
     const totalIncome = posted
-      .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+      .filter(isOperatingRevenueJournal)
       .reduce((sum, j) => sum + Number(j.amount || 0), 0);
 
     // Total Expenses
@@ -447,7 +448,7 @@ export default function AccountingAndLedgerTab({
         (j) => (j.businessId === b.id || j.businessId === b.code) && j.status !== 'reversed'
       );
       const revenue = bizJournals
-        .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+        .filter(isOperatingRevenueJournal)
         .reduce((sum, j) => sum + Number(j.amount || 0), 0);
       const expenses = bizJournals
         .filter(

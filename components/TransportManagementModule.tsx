@@ -60,6 +60,7 @@ import {
   postDoubleEntryTransaction,
   deleteTransportOp,
 } from '@/lib/erp-service';
+import { isOperatingRevenueJournal } from '@/lib/finance-utils';
 import TripChallanModal from './TripChallanModal';
 import CorporateTransportBillModal from './CorporateTransportBillModal';
 import MonthlyTruckStatementModal from './MonthlyTruckStatementModal';
@@ -1587,7 +1588,7 @@ export default function TransportManagementModule({
 
       // 3. Payments collected via double-entry journal vouchers for this corporate company (e.g. SAHIN.dev)
       const clientJournalEntries = (journalEntries || []).filter((j) => {
-        if (j.transactionType !== 'sale' && j.transactionType !== 'income') return false;
+        if (!isOperatingRevenueJournal(j)) return false;
         const rawJParty = (j.counterpartyName || '').trim();
         const normJParty = normalizeClientName(rawJParty);
         const jDesc = (j.description || '').toLowerCase();
@@ -1798,7 +1799,7 @@ export default function TransportManagementModule({
     const jEntries = journalEntries.filter(
       (j) =>
         j.date === todayStr &&
-        (j.transactionType === 'sale' || j.transactionType === 'income') &&
+        isOperatingRevenueJournal(j) &&
         (!j.businessId || j.businessId === activeBusiness.id || j.businessId === 'ALL')
     );
     const tripsToday = allTrips.filter((t) => t.date === todayStr);

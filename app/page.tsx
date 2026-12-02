@@ -92,7 +92,11 @@ import {
   subscribeErpOptimisticPatch,
   ErpOptimisticPatch,
 } from '@/lib/erp-service';
-import { reconcilePeriodJournalsWithTransport } from '@/lib/finance-utils';
+import {
+  isCapitalOrOpeningJournal,
+  isOperatingRevenueJournal,
+  reconcilePeriodJournalsWithTransport,
+} from '@/lib/finance-utils';
 import AddBusinessWizardModal from '@/components/AddBusinessWizardModal';
 import SpecializedModulesView from '@/components/SpecializedModulesView';
 import CentralAccountingAndInventoryView from '@/components/CentralAccountingAndInventoryView';
@@ -990,7 +994,7 @@ export default function AgroErpApp() {
     }
     for (const j of reconciledPeriodJournals) {
       if (j.status !== 'posted') continue;
-      const isRev = j.transactionType === 'sale' || j.transactionType === 'income';
+      const isRev = isOperatingRevenueJournal(j);
       const isExp =
         j.transactionType === 'expense' ||
         j.transactionType === 'purchase' ||
@@ -1017,7 +1021,7 @@ export default function AgroErpApp() {
 
   const kpiTotals = useMemo(() => {
     const totalRevenue = postedJournals
-      .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
+      .filter(isOperatingRevenueJournal)
       .reduce((s, j) => s + j.amount, 0);
 
     const totalExpenses = postedJournals
@@ -1150,7 +1154,7 @@ export default function AgroErpApp() {
       if (j.status !== 'posted') continue;
       const d = j.date || '2026-11-01';
       if (!byDate[d]) byDate[d] = { date: d.slice(5), Inflow: 0, Outflow: 0 };
-      if (j.transactionType === 'sale' || j.transactionType === 'income') {
+      if (isOperatingRevenueJournal(j) || isCapitalOrOpeningJournal(j)) {
         byDate[d].Inflow = Number(byDate[d].Inflow) + j.amount;
       } else if (
         j.transactionType === 'expense' ||
@@ -1195,7 +1199,7 @@ export default function AgroErpApp() {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const monthlyRev: Record<string, number> = {};
     for (const j of postedJournals) {
-      if (j.transactionType === 'sale' || j.transactionType === 'income') {
+      if (isOperatingRevenueJournal(j)) {
         const monthNum = j.date ? Number(j.date.split('-')[1]) : new Date().getMonth() + 1;
         const m = months[(monthNum >= 1 && monthNum <= 12 ? monthNum : 12) - 1] || 'Dec';
         monthlyRev[m] = (monthlyRev[m] || 0) + (j.amount || 0);
@@ -1235,7 +1239,7 @@ export default function AgroErpApp() {
   const topProductsData = useMemo(() => {
     const salesMap: Record<string, number> = {};
     for (const j of postedJournals) {
-      if (j.transactionType === 'sale' || j.transactionType === 'income') {
+      if (isOperatingRevenueJournal(j)) {
         const key = toEnglishCategory(j.category) || 'Product Sales';
         salesMap[key] = (salesMap[key] || 0) + (j.amount || 0);
       }
@@ -1290,7 +1294,7 @@ export default function AgroErpApp() {
       const monthNum = j.date ? Number(j.date.split('-')[1]) : new Date().getMonth() + 1;
       const m = months[(monthNum >= 1 && monthNum <= 12 ? monthNum : 12) - 1] || 'Dec';
       monthlyOrders[m] = (monthlyOrders[m] || 0) + 1;
-      if (j.transactionType === 'sale' || j.transactionType === 'income') {
+      if (isOperatingRevenueJournal(j)) {
         monthlyRev[m] = (monthlyRev[m] || 0) + (j.amount || 0);
       }
     }
@@ -2736,7 +2740,7 @@ export default function AgroErpApp() {
                     </thead>
                     <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                       {monthFilteredJournals.map((j) => {
-                        const isIncome = j.transactionType === 'sale' || j.transactionType === 'income';
+                        const isIncome = isOperatingRevenueJournal(j) || isCapitalOrOpeningJournal(j);
                         const matchedUser = erpUsers.find((u) => u.email === j.actorEmail || (j.actorName && u.displayName?.toLowerCase() === j.actorName.toLowerCase()));
                         const isSuperOrCurrent = j.actorRole === 'super_admin' || j.actorEmail === user.email || j.actorName?.toLowerCase().includes('sahin');
                         const actorPhoto = j.actorPhoto || matchedUser?.photoUrl || (isSuperOrCurrent ? user.photoUrl : undefined);
