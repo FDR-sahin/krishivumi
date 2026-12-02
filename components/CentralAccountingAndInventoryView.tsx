@@ -775,9 +775,9 @@ export default function CentralAccountingAndInventoryView({
     setUsrEmail('');
     setUsrPassword('');
     const defaultRole: UserRole =
-      userRole === 'super_admin'
+      userRole === 'super_admin' && fullBusinessList.length > 2
         ? 'super_manager'
-        : userRole === 'super_manager'
+        : userRole === 'super_admin' || userRole === 'super_manager'
         ? 'business_manager'
         : 'employee';
     setUsrRole(defaultRole);
@@ -2788,10 +2788,14 @@ export default function CentralAccountingAndInventoryView({
               <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
                 {[
                   { id: 'all' as const, label: `All (${erpUsers.length})` },
-                  {
-                    id: 'super_manager' as const,
-                    label: `🎖️ General Managers (${erpUsers.filter((u) => u.role === 'super_manager').length})`,
-                  },
+                  ...(fullBusinessList.length > 2 || erpUsers.some((u) => u.role === 'super_manager')
+                    ? [
+                        {
+                          id: 'super_manager' as const,
+                          label: `🎖️ General Managers (${erpUsers.filter((u) => u.role === 'super_manager').length})`,
+                        },
+                      ]
+                    : []),
                   {
                     id: 'business_manager' as const,
                     label: `🏢 Unit Managers (${erpUsers.filter((u) => u.role === 'business_manager').length})`,
@@ -3523,10 +3527,15 @@ export default function CentralAccountingAndInventoryView({
                         {editingUser?.role === 'super_admin' && (
                           <option value="super_admin">👑 Super Admin (Sole Owner)</option>
                         )}
-                        {userRole === 'super_admin' && (
-                          <option value="super_manager">🎖️ Super Manager (General Manager - COO)</option>
-                        )}
-                        <option value="business_manager">🏢 Business Manager (Unit Incharge)</option>
+                        {userRole === 'super_admin' &&
+                          (fullBusinessList.length > 2 || editingUser?.role === 'super_manager') && (
+                            <option value="super_manager">🎖️ Super Manager (General Manager - COO)</option>
+                          )}
+                        <option value="business_manager">
+                          {fullBusinessList.length <= 2
+                            ? '🏢 Manager (Operations Manager)'
+                            : '🏢 Business Manager (Unit Incharge)'}
+                        </option>
                         <option value="employee">👷 Employee / Staff (Data Entry & Operations)</option>
                       </select>
                     </div>
