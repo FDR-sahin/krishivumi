@@ -1442,7 +1442,204 @@ export default function AgroErpApp() {
       }
     }
 
-    // 2. Transport Fleet, Trips, Fuel, Service & Contracts (scoped to accessible transport units)
+    // 2. Staff, Managers & Workforce Identities (scoped to accessible business units; opens full ID Card)
+    const seenPeopleKeys = new Set<string>();
+    const formatRoleLabel = (r?: string) =>
+      r === 'super_admin'
+        ? 'Super Admin'
+        : r === 'super_manager'
+        ? 'General Manager'
+        : r === 'business_manager'
+        ? 'Unit Manager'
+        : 'Staff';
+
+    const canViewSystemUser = (u: ErpUser) => {
+      if (!isRestrictedScope) return true;
+      if (u.id === user.id) return true;
+      const assigned = (u.assignedBusinesses || '')
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+      return assigned.some((id) => accessibleBizMap.has(id));
+    };
+
+    let identityCount = 0;
+    for (const u of erpUsers) {
+      if (!canViewSystemUser(u)) continue;
+      const assignedIdsList =
+        u.assignedBusinesses === 'ALL'
+          ? []
+          : (u.assignedBusinesses || '')
+              .split(',')
+              .map((x) => x.trim())
+              .filter(Boolean);
+      const userBizNames =
+        u.assignedBusinesses === 'ALL'
+          ? accessibleBusinesses.map((b) => b.name)
+          : accessibleBusinesses.filter((b) => assignedIdsList.includes(b.id)).map((b) => b.name);
+      const linkedEmp = stakeholders.find(
+        (s) =>
+          s.stakeholderType === 'employee' &&
+          ((s.email && u.email && s.email.toLowerCase() === u.email.toLowerCase()) ||
+            s.name.toLowerCase() === (u.displayName || '').toLowerCase())
+      );
+
+      const hay = [
+        u.displayName,
+        u.email,
+        u.phone,
+        u.nidNumber,
+        u.designation,
+        u.role,
+        formatRoleLabel(u.role),
+        u.address,
+        userBizNames.join(' '),
+        linkedEmp?.code,
+        linkedEmp?.nidNumber,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+
+      if (!hay.includes(q)) continue;
+
+      const dedupeKey = (u.email || u.displayName || u.id).trim().toLowerCase();
+      seenPeopleKeys.add(dedupeKey);
+      if (u.displayName) seenPeopleKeys.add(u.displayName.trim().toLowerCase());
+
+      const bizLabel =
+        u.assignedBusinesses === 'ALL'
+          ? accessibleBusinesses.length === 1
+            ? accessibleBusinesses[0].name
+            : 'All Business Units'
+          : userBizNames.join(', ') || 'Assigned Unit';
+      const phoneLabel = u.phone || linkedEmp?.phone || u.email;
+      const nidLabel = u.nidNumber || linkedEmp?.nidNumber;
+
+      results.push({
+        id: `usr-id-${u.id}`,
+        group: 'Staff & Manager Identity',
+        title: `${u.displayName || u.email} — ${u.designation || formatRoleLabel(u.role)}`,
+        subtitle: `${bizLabel} • ${phoneLabel}${nidLabel ? ` • NID: ${nidLabel}` : ''} • Click to view ID card`,
+        badge: 'ID CARD',
+        action: () => {
+          setViewingProfile({
+            id: u.id,
+            name: u.displayName || u.email,
+            displayName: u.displayName || u.email,
+            email: u.email,
+            phone: u.phone || linkedEmp?.phone || '',
+            nidNumber: u.nidNumber || linkedEmp?.nidNumber || '',
+            role: u.role,
+            designation: u.designation || formatRoleLabel(u.role),
+            businessNames: userBizNames.length > 0 ? userBizNames : [bizLabel],
+            businessName: bizLabel,
+            address: u.address || linkedEmp?.address || '',
+            emergencyContact: u.emergencyContact || linkedEmp?.emergencyContact || '',
+            photoUrl: u.photoUrl || linkedEmp?.photoUrl,
+            joiningDate: u.createdAt || linkedEmp?.joiningDate,
+            monthlySalary: u.monthlySalary ?? linkedEmp?.monthlySalaryOrCreditLimit,
+            status: u.status || 'active',
+            appointedBy: u.appointedBy || linkedEmp?.appointedBy,
+          });
+          setSearchDropdownOpen(false);
+        },
+      });
+      identityCount++;
+      if (identityCount >= 6) break;
+    }
+
+    if (identityCount < 8) {
+      for (const s of stakeholders) {
+        if (s.stakeholderType !== 'employee') continue;
+        if (!canAccessRecord(s.businessId)) continue;
+        const nameKey = (s.name || '').trim().toLowerCase();
+        const emailKey = (s.email || '').trim().toLowerCase();
+        if ((emailKey && seenPeopleKeys.has(emailKey)) || (nameKey && seenPeopleKeys.has(nameKey))) {
+          continue;
+        }
+        const hay = `${s.name} ${s.code} ${s.phone} ${s.email} ${s.nidNumber || ''} ${s.designationOrCategory} ${s.businessName} ${s.address || ''} staff employee`.toLowerCase();
+        if (!hay.includes(q)) continue;
+
+        if (nameKey) seenPeopleKeys.add(nameKey);
+        results.push({
+          id: `emp-id-${s.id}`,
+          group: 'Staff & Manager Identity',
+          title: `${s.name} — ${s.designationOrCategory || 'Staff'}`,
+          subtitle: `${s.businessName} • ${s.phone || s.code}${s.nidNumber ? ` • NID: ${s.nidNumber}` : ''} • Click to view ID card`,
+          badge: 'ID CARD',
+          action: () => {
+            setViewingProfile({
+              id: s.id,
+              name: s.name,
+              displayName: s.name,
+              email: s.email || '',
+              phone: s.phone || '',
+              nidNumber: s.nidNumber || '',
+              role: 'employee',
+              designation: s.designationOrCategory || 'Staff',
+              businessId: s.businessId,
+              businessName: s.businessName,
+              businessNames: [s.businessName],
+              address: s.address || '',
+              emergencyContact: s.emergencyContact || '',
+              photoUrl: s.photoUrl,
+              joiningDate: s.joiningDate || s.createdAt,
+              monthlySalary: s.monthlySalaryOrCreditLimit,
+              status: s.status || 'active',
+              appointedBy: s.appointedBy,
+            });
+            setSearchDropdownOpen(false);
+          },
+        });
+        identityCount++;
+        if (identityCount >= 8) break;
+      }
+    }
+
+    if (identityCount < 10) {
+      for (const op of transportOps) {
+        if (!accessibleBizMap.has(op.businessId)) continue;
+        if (!op.driverName || (op.recordType !== 'vehicle' && op.recordType !== 'driver')) continue;
+        const dKey = op.driverName.trim().toLowerCase();
+        if (seenPeopleKeys.has(dKey)) continue;
+        const hay = `${op.driverName} ${op.driverPhone || ''} ${op.driverNid || ''} ${op.driverLicense || ''} ${op.registrationNumber} driver staff`.toLowerCase();
+        if (!hay.includes(q)) continue;
+
+        seenPeopleKeys.add(dKey);
+        const trBizName = accessibleBizMap.get(op.businessId)?.name || 'Truck & Transport Business';
+        results.push({
+          id: `drv-id-${op.id}`,
+          group: 'Staff & Manager Identity',
+          title: `${op.driverName} — Fleet Driver (${op.registrationNumber})`,
+          subtitle: `${trBizName} • ${op.driverPhone || 'No phone'}${op.driverNid ? ` • NID: ${op.driverNid}` : ''} • Click to view ID card`,
+          badge: 'DRIVER ID',
+          action: () => {
+            setViewingProfile({
+              id: op.id,
+              name: op.driverName,
+              displayName: op.driverName,
+              phone: op.driverPhone || '',
+              nidNumber: op.driverNid || '',
+              role: 'employee',
+              designation: op.driverLicense ? `Fleet Driver (Lic: ${op.driverLicense})` : 'Fleet Driver',
+              businessId: op.businessId,
+              businessName: trBizName,
+              businessNames: [trBizName],
+              address: op.driverAddress || '',
+              joiningDate: op.joiningDate,
+              monthlySalary: op.driverMonthlySalary,
+              status: 'active',
+            });
+            setSearchDropdownOpen(false);
+          },
+        });
+        identityCount++;
+        if (identityCount >= 10) break;
+      }
+    }
+
+    // 3. Transport Fleet, Trips, Fuel, Service & Contracts (scoped to accessible transport units)
     let trCount = 0;
     for (const op of transportOps) {
       if (!accessibleBizMap.has(op.businessId)) continue;
@@ -1582,9 +1779,10 @@ export default function AgroErpApp() {
       if (invCount >= 4) break;
     }
 
-    // 7. Staff, Drivers, Customers & Suppliers (scoped)
+    // 7. Customers & Suppliers (scoped; employees open ID Card in section 2 above)
     let stkCount = 0;
     for (const s of stakeholders) {
+      if (s.stakeholderType === 'employee') continue;
       if (!canAccessRecord(s.businessId)) continue;
       const hay = `${s.name} ${s.code} ${s.phone} ${s.designationOrCategory} ${s.businessName} ${s.stakeholderType}`.toLowerCase();
       if (!hay.includes(q)) continue;
@@ -1740,6 +1938,7 @@ export default function AgroErpApp() {
     accessibleBusinesses,
     userRole,
     assignedBusinessFilter,
+    erpUsers,
     transportOps,
     poultryBatches,
     livestockRecords,
@@ -2219,8 +2418,8 @@ export default function AgroErpApp() {
                 }}
                 placeholder={
                   accessibleBusinesses.length === 1 && accessibleBusinesses[0]?.templateType === 'transport'
-                    ? 'Quick search trucks, trips, vouchers, stock, or staff...'
-                    : 'Quick search businesses, trucks, batches, vouchers, stock, or staff...'
+                    ? 'Quick search staff/manager ID, trucks, trips, vouchers, stock...'
+                    : 'Quick search staff/manager ID, businesses, trucks, batches, vouchers...'
                 }
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100/70 dark:bg-slate-800/70 pl-9 pr-16 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-600 transition-colors"
               />
