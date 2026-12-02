@@ -780,25 +780,25 @@ export default function AccountingAndLedgerTab({
   return (
     <div className="space-y-6">
       {/* ── TOP HEADER & SUB-TABS NAVIGATION ────────────────────────── */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs space-y-4">
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs space-y-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-              <Landmark className="h-6 w-6" />
+            <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+              <Landmark className="h-5 w-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                   {bn ? 'অ্যাকাউন্টিং ও পূর্ণাঙ্গ খতিয়ান' : 'Accounting & Enterprise Ledger'}
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {bn ? 'ডাবল-এন্ট্রি GAAP' : 'Double-Entry GAAP'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 {bn
                   ? '৫টি ব্যবসার সমন্বিত ক্যাশ, ব্যাংক, চার্ট অব অ্যাকাউন্টস, সাধারণ খতিয়ান ও অডিট রিপোর্ট'
-                  : 'Consolidated cash, bank, chart of accounts, general ledger & audited reports across 5 businesses'}
+                  : 'Consolidated cash, bank, chart of accounts, general ledger & audited reports'}
               </p>
             </div>
           </div>
@@ -813,7 +813,7 @@ export default function AccountingAndLedgerTab({
                 setVDescription('');
                 setShowVoucherModal(true);
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-emerald-600 rounded-xl hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors whitespace-nowrap"
             >
               <Plus className="h-4 w-4" />
               <span>{bn ? '+ জার্নাল ভাউচার' : '+ Post Voucher'}</span>
@@ -822,25 +822,25 @@ export default function AccountingAndLedgerTab({
             <button
               type="button"
               onClick={() => openDeposit()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap"
             >
-              <Banknote className="h-3.5 w-3.5" />
+              <Banknote className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400" />
               <span>{bn ? '+ টাকা জমা' : '+ Deposit Funds'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => openTransfer()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-colors whitespace-nowrap"
             >
-              <ArrowRightLeft className="h-3.5 w-3.5 text-sky-600" />
+              <ArrowRightLeft className="h-3.5 w-3.5 text-slate-500" />
               <span>{bn ? 'টাকা ট্রান্সফার' : 'Transfer'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => openNewAccount()}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               <Plus className="h-3.5 w-3.5 text-slate-500" />
               <span>{bn ? '+ নতুন অ্যাকাউন্ট' : '+ Add Account'}</span>
@@ -850,7 +850,7 @@ export default function AccountingAndLedgerTab({
               <button
                 type="button"
                 onClick={() => setShowResetConfirmModal(true)}
-                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold rounded-xl border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-rose-700 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition-colors whitespace-nowrap"
                 title={bn ? 'ডেমো হিসাব মুছে ৳০ করুন' : 'Reset demo accounts to ৳0'}
               >
                 <RotateCcw className="h-3 w-3" />
@@ -1004,54 +1004,54 @@ export default function AccountingAndLedgerTab({
           {/* 9 Professional Accounting KPI Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {/* 1. Total Assets */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <Landmark className="h-4 w-4 text-emerald-600" />
+                  <Landmark className="h-4 w-4 text-slate-400" />
                   {bn ? 'মোট পরিসম্পদ (Total Assets)' : 'Total Assets'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bn ? 'পরিসম্পদ' : 'Asset'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.totalAssets)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'নগদ + ব্যাংক + স্টক + পাওনা' : 'Cash + Bank + Inventory + AR'}</span>
-                <span className="font-mono text-emerald-600">{formatCompactBDT(metrics.totalAssets)}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.totalAssets)}</span>
               </div>
             </div>
 
             {/* 2. Total Liabilities */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <Scale className="h-4 w-4 text-amber-600" />
+                  <Scale className="h-4 w-4 text-slate-400" />
                   {bn ? 'মোট দায় ও দেনা (Total Liabilities)' : 'Total Liabilities'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bn ? 'দায়' : 'Liability'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-amber-700 dark:text-amber-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.totalLiabilities)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'সাপ্লায়ার পাওনা + বকেয়া বেতন' : 'Payables + Accrued Dues'}</span>
-                <span className="font-mono text-amber-600">{formatCompactBDT(metrics.totalLiabilities)}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.totalLiabilities)}</span>
               </div>
             </div>
 
             {/* 3. Net Profit / Loss */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <TrendingUp className="h-4 w-4 text-sky-600" />
+                  <TrendingUp className="h-4 w-4 text-slate-400" />
                   {bn ? 'নিট লাভ / ক্ষতি (Net Profit / Loss)' : 'Net Profit / Loss'}
                 </span>
                 <span
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${
+                  className={`text-[10px] font-semibold px-2 py-0.5 rounded-md ${
                     metrics.netProfit >= 0
                       ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                       : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
@@ -1061,135 +1061,139 @@ export default function AccountingAndLedgerTab({
                 </span>
               </div>
               <div
-                className={`text-2xl font-extrabold font-mono tabular-nums ${
-                  metrics.netProfit >= 0 ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600 dark:text-rose-400'
+                className={`text-2xl font-bold font-display kpi-num ${
+                  metrics.netProfit > 0
+                    ? 'text-emerald-700 dark:text-emerald-400'
+                    : metrics.netProfit < 0
+                    ? 'text-rose-700 dark:text-rose-400'
+                    : 'text-slate-900 dark:text-white'
                 }`}
               >
                 {metrics.netProfit < 0 ? `- ৳${Math.abs(metrics.netProfit).toLocaleString('en-IN')}` : formatBDT(metrics.netProfit)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'মোট আয় মাইনাস মোট খরচ' : 'Total Revenue - Expenses'}</span>
-                <span className="font-mono">{metrics.netProfit >= 0 ? 'Profitable' : 'Deficit'}</span>
+                <span className="font-medium text-slate-600 dark:text-slate-400">{metrics.netProfit >= 0 ? 'Balanced / Profitable' : 'Deficit'}</span>
               </div>
             </div>
 
             {/* 4. Total Income / Revenue */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <ArrowUpRight className="h-4 w-4 text-emerald-600" />
                   {bn ? 'মোট আয় ও বিক্রি (Total Income)' : 'Total Revenue'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bn ? 'বিক্রি' : 'Sales'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-emerald-600 dark:text-emerald-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.totalIncome)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-                <span>{bn ? 'ফার্ম পণ্য বিক্রি ও ফ্রেইট' : 'Farm Sales & Other Income'}</span>
-                <span className="font-mono">{formatCompactBDT(metrics.totalIncome)}</span>
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                <span>{bn ? 'ফার্ম পণ্য বিক্রি ও ফ্রেইট' : 'Operating Sales & Freight'}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.totalIncome)}</span>
               </div>
             </div>
 
             {/* 5. Total Expenses */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <ArrowDownLeft className="h-4 w-4 text-rose-600" />
                   {bn ? 'মোট খরচ ও বেতন (Total Expenses)' : 'Total Expenses'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bn ? 'ব্যয়' : 'Expense'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-rose-600 dark:text-rose-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.totalExpenses)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
-                <span>{bn ? 'ফিড, ওষুধ, বেতন ও পরিচালনা' : 'Feed, Vet, Payroll & Ops'}</span>
-                <span className="font-mono">{formatCompactBDT(metrics.totalExpenses)}</span>
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
+                <span>{bn ? 'ফিড, ওষুধ, বেতন ও পরিচালনা' : 'Fuel, Feed, Payroll & Ops'}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.totalExpenses)}</span>
               </div>
             </div>
 
             {/* 6. Total Cash Balance */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <Banknote className="h-4 w-4 text-emerald-600" />
+                  <Banknote className="h-4 w-4 text-slate-400" />
                   {bn ? 'নগদ ক্যাশ ব্যালেন্স (Cash in Hand)' : 'Total Cash Balance'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {cashAccounts.length} {bn ? 'টি ভল্ট' : 'Vaults'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-emerald-700 dark:text-emerald-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.totalCash)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'ফার্ম ও প্রধান কার্যালয় ক্যাশ' : 'Physical Vault Cash'}</span>
-                <span className="font-mono text-emerald-600">{formatCompactBDT(metrics.totalCash)}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.totalCash)}</span>
               </div>
             </div>
 
             {/* 7. Total Bank Balance */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <Landmark className="h-4 w-4 text-sky-600" />
+                  <Landmark className="h-4 w-4 text-slate-400" />
                   {bn ? 'মোট ব্যাংক জমা (Bank Balances)' : 'Total Bank Balance'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-50 text-sky-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bankAccounts.length} {bn ? 'টি ব্যাংক' : 'Accounts'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-sky-600 dark:text-sky-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.totalBank)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'ইসলামী ব্যাংক, ব্র্যাক ও অন্যান্য' : 'Corporate & SME Bank A/Cs'}</span>
-                <span className="font-mono text-sky-600">{formatCompactBDT(metrics.totalBank)}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.totalBank)}</span>
               </div>
             </div>
 
             {/* 8. Accounts Receivable */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <Receipt className="h-4 w-4 text-indigo-600" />
+                  <Receipt className="h-4 w-4 text-slate-400" />
                   {bn ? 'গ্রাহকদের কাছে পাওনা (Accounts Receivable)' : 'Accounts Receivable'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bn ? 'বাকি' : 'Due'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.accountsReceivable)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'ডিলার ও পাইকারদের কাছে বাকি' : 'Pending Customer Dues'}</span>
-                <span className="font-mono text-indigo-600">{formatCompactBDT(metrics.accountsReceivable)}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.accountsReceivable)}</span>
               </div>
             </div>
 
             {/* 9. Accounts Payable */}
-            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span className="flex items-center gap-1.5">
-                  <CreditCard className="h-4 w-4 text-amber-600" />
+                  <CreditCard className="h-4 w-4 text-slate-400" />
                   {bn ? 'সাপ্লায়ার দেনা (Accounts Payable)' : 'Accounts Payable'}
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">
+                <span className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                   {bn ? 'দেনা' : 'Payable'}
                 </span>
               </div>
-              <div className="text-2xl font-extrabold font-mono tabular-nums text-amber-600 dark:text-amber-400">
+              <div className="text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(metrics.accountsPayable)}
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-800">
+              <div className="text-[11px] text-slate-500 flex items-center justify-between pt-1.5 border-t border-slate-100 dark:border-slate-800">
                 <span>{bn ? 'ফিড ও ওষুধ সরবরাহকারীদের দেনা' : 'Vendor & Supplier Dues'}</span>
-                <span className="font-mono text-amber-600">{formatCompactBDT(metrics.accountsPayable)}</span>
+                <span className="font-display kpi-num font-medium text-slate-600 dark:text-slate-400">{formatCompactBDT(metrics.accountsPayable)}</span>
               </div>
             </div>
           </div>
@@ -1198,14 +1202,14 @@ export default function AccountingAndLedgerTab({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                <Wallet className="h-4 w-4 text-emerald-600" />
+                <Wallet className="h-4 w-4 text-slate-500" />
                 <span>
                   {bn
                     ? `সক্রিয় ক্যাশ ও ব্যাংক অ্যাকাউন্ট (${treasuryWallets.length}টি)`
                     : `Active Cash & Bank Accounts (${treasuryWallets.length})`}
                 </span>
               </h2>
-              <span className="text-xs font-mono font-bold text-emerald-700 dark:text-emerald-400">
+              <span className="text-xs font-display kpi-num font-semibold text-slate-700 dark:text-slate-300">
                 {bn ? 'মোট তরল অর্থ: ' : 'Liquid Cash & Bank: '}
                 {formatBDT(metrics.totalCash + metrics.totalBank)}
               </span>
@@ -1217,38 +1221,26 @@ export default function AccountingAndLedgerTab({
                 return (
                   <div
                     key={w.id}
-                    className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs flex flex-col justify-between space-y-3"
+                    className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs flex flex-col justify-between space-y-3"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            isCash
-                              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                              : 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                          }`}
-                        >
+                        <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
                           {isCash ? <Banknote className="h-5 w-5" /> : <Landmark className="h-5 w-5" />}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <span
-                              className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                                isCash
-                                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                                  : 'bg-sky-500/10 text-sky-700 dark:text-sky-300'
-                              }`}
-                            >
+                            <span className="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                               {isCash ? (bn ? 'নগদ ক্যাশ' : 'Cash Vault') : (bn ? 'ব্যাংক' : 'Bank A/C')}
                             </span>
                             <span className="text-[11px] font-mono text-slate-400">{w.code}</span>
                           </div>
-                          <h3 className="text-xs font-bold text-slate-900 dark:text-white mt-1 line-clamp-1">{w.name}</h3>
+                          <h3 className="text-xs font-semibold text-slate-900 dark:text-white mt-1 line-clamp-1">{w.name}</h3>
                         </div>
                       </div>
                     </div>
 
-                    <div className="text-xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white">
+                    <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                       {formatBDT(w.balance)}
                     </div>
 
@@ -1256,7 +1248,7 @@ export default function AccountingAndLedgerTab({
                       <button
                         type="button"
                         onClick={() => openDeposit(w.id)}
-                        className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-600 hover:text-white text-xs font-bold transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-emerald-700 hover:text-white hover:border-emerald-700 text-xs font-semibold transition-colors"
                       >
                         <Plus className="h-3 w-3" />
                         <span>{bn ? 'টাকা জমা' : 'Deposit'}</span>
@@ -1264,7 +1256,7 @@ export default function AccountingAndLedgerTab({
                       <button
                         type="button"
                         onClick={() => openTransfer(w.id)}
-                        className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition-colors"
+                        className="flex-1 inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold transition-colors"
                       >
                         <ArrowRightLeft className="h-3 w-3" />
                         <span>{bn ? 'ট্রান্সফার' : 'Transfer'}</span>

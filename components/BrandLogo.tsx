@@ -23,7 +23,7 @@ export default function BrandLogo({
   return (
     <div className="inline-flex items-center gap-3 select-none">
       <div
-        className={`${boxSize} bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white flex items-center justify-center shadow-lg shadow-emerald-900/40 ring-1 ring-inset ring-white/20 shrink-0`}
+        className={`${boxSize} bg-emerald-700 text-white flex items-center justify-center shadow-xs ring-1 ring-inset ring-white/15 shrink-0`}
       >
         <svg
           viewBox="0 0 24 24"
@@ -47,20 +47,20 @@ export default function BrandLogo({
         <div className="flex flex-col leading-tight min-w-0">
           <div className="flex items-center gap-2">
             <span
-              className={`font-display ${textSize} font-black tracking-tight drop-shadow-sm truncate ${
+              className={`font-display ${textSize} font-bold tracking-tight truncate ${
                 whiteText ? 'text-white' : 'text-slate-900 dark:text-white'
               }`}
             >
               RegardsAgro
             </span>
-            <span className="inline-flex items-center rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-400 ring-1 ring-inset ring-emerald-500/40">
+            <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-500 border border-emerald-500/25">
               ERP
             </span>
           </div>
           {subtitle && (
             <span
-              className={`mt-0.5 text-[10px] sm:text-[11px] font-bold tracking-wider uppercase truncate ${
-                whiteText ? 'text-emerald-300/80' : 'text-slate-500 dark:text-slate-400'
+              className={`mt-0.5 text-[10px] font-medium tracking-wider uppercase truncate ${
+                whiteText ? 'text-slate-400' : 'text-slate-500 dark:text-slate-400'
               }`}
             >
               {subtitle}

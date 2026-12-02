@@ -739,13 +739,13 @@ export default function SalaryManagementTab({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-600 text-white flex items-center justify-center shadow-sm shadow-emerald-600/30">
+              <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center">
                 <Users className="h-5 w-5" />
               </div>
               <div>
-                <h1 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-                  <span>Salary Management & Workforce Payroll</span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <h1 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Salary Management &amp; Workforce Payroll</span>
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                     Live ERP
                   </span>
                 </h1>
@@ -875,7 +875,7 @@ export default function SalaryManagementTab({
               <button
                 type="button"
                 onClick={handleOpenAddEmployee}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-xs shadow-emerald-600/30 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 <span>+ Add Employee</span>
@@ -894,12 +894,12 @@ export default function SalaryManagementTab({
         <div className="space-y-5">
           {/* 4 Professional KPI Summary Cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>Total Employees</span>
-                <Users className="h-4 w-4 text-blue-600" />
+                <Users className="h-4 w-4 text-slate-400" />
               </div>
-              <div className="mt-2 text-2xl font-black font-mono text-slate-900 dark:text-white">
+              <div className="mt-2 text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {monthlyKpis.totalEmployees} <span className="text-xs font-normal text-slate-400">Staff</span>
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
@@ -907,12 +907,12 @@ export default function SalaryManagementTab({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>Total Salary Budget</span>
-                <Wallet className="h-4 w-4 text-emerald-600" />
+                <Wallet className="h-4 w-4 text-slate-400" />
               </div>
-              <div className="mt-2 text-2xl font-black font-mono text-slate-900 dark:text-white">
+              <div className="mt-2 text-2xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(monthlyKpis.totalSalary)}
               </div>
               <div className="mt-1 text-[11px] text-slate-500">
@@ -920,30 +920,30 @@ export default function SalaryManagementTab({
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>Total Paid</span>
-                <CheckCircle2 className="h-4 w-4 text-teal-600" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               </div>
-              <div className="mt-2 text-2xl font-black font-mono text-emerald-600 dark:text-emerald-400">
+              <div className="mt-2 text-2xl font-bold font-display kpi-num text-emerald-700 dark:text-emerald-400">
                 {formatBDT(monthlyKpis.totalPaid)}
               </div>
-              <div className="mt-1 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold">
+              <div className="mt-1 text-[11px] text-slate-500 font-medium">
                 {monthlyKpis.totalSalary > 0
                   ? `${Math.round((monthlyKpis.totalPaid / monthlyKpis.totalSalary) * 100)}% Disbursed`
                   : '0% Disbursed'}
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                 <span>Total Due</span>
                 <AlertCircle className="h-4 w-4 text-rose-600" />
               </div>
-              <div className="mt-2 text-2xl font-black font-mono text-rose-600 dark:text-rose-400">
+              <div className={`mt-2 text-2xl font-bold font-display kpi-num ${monthlyKpis.totalDue > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-900 dark:text-white'}`}>
                 {formatBDT(monthlyKpis.totalDue)}
               </div>
-              <div className="mt-1 text-[11px] text-rose-600 dark:text-rose-400 font-semibold">
+              <div className="mt-1 text-[11px] text-slate-500 font-medium">
                 {monthlyKpis.totalDue > 0 ? 'Pending payout balance' : 'All salaries cleared'}
               </div>
             </div>

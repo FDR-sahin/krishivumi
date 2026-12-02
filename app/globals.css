@@ -1,10 +1,16 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme inline {
+  --font-sans: var(--font-poppins), var(--font-bn), 'Poppins', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: var(--font-inter), var(--font-bn), 'Inter', 'Hind Siliguri', sans-serif;
+  --font-mono: var(--font-mono), 'JetBrains Mono', monospace;
+}
+
 @layer base {
   :root {
-    --font-display: var(--font-display), 'Outfit', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: var(--font-sans), 'Outfit', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: var(--font-inter), 'Inter', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: var(--font-poppins), 'Poppins', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-bn: var(--font-bn), 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: var(--font-mono), 'JetBrains Mono', monospace;
   }
@@ -14,16 +20,24 @@
   }
 
   body {
-    font-family: var(--font-sans), var(--font-bn), 'Hind Siliguri', 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: var(--font-poppins), var(--font-bn), 'Poppins', 'Hind Siliguri', -apple-system, BlinkMacSystemFont, sans-serif;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.005em;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-display), var(--font-bn), 'Outfit', 'Hind Siliguri', sans-serif;
+  h1, h2, h3, h4, h5, h6, .font-display, .kpi-num {
+    font-family: var(--font-inter), var(--font-bn), 'Inter', 'Hind Siliguri', sans-serif;
     letter-spacing: -0.02em;
+  }
+
+  .kpi-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  p, label, input, select, textarea, td, th, .font-body {
+    font-family: var(--font-poppins), var(--font-bn), 'Poppins', 'Hind Siliguri', sans-serif;
   }
 
   .tabular-nums {

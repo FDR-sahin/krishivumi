@@ -101,7 +101,7 @@ export default function AuthModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
         {/* Top Accent Strip */}
-        <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600" />
+        <div className="h-1 w-full bg-emerald-700" />
 
         <div className="p-6 sm:p-7 space-y-6">
           {/* Header */}

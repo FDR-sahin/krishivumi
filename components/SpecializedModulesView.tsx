@@ -995,12 +995,12 @@ export default function SpecializedModulesView({
 
       {/* 4 Simple Summary Cards for This Business */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>{bn ? 'মোট বিক্রি ও আয় (Total Sales/Income)' : 'Total Sales & Revenue'}</span>
-            <TrendingUp className="h-4 w-4 text-emerald-600" />
+            <TrendingUp className="h-4 w-4 text-slate-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <div className="mt-2 text-2xl font-bold font-display kpi-num text-slate-900 dark:text-slate-100">
             {formatBDT(bizRevenue)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -1008,12 +1008,12 @@ export default function SpecializedModulesView({
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>{bn ? 'মোট খরচ (Total Expenses)' : 'Total Operating Expenses'}</span>
-            <TrendingDown className="h-4 w-4 text-amber-600" />
+            <TrendingDown className="h-4 w-4 text-slate-400" />
           </div>
-          <div className="mt-2 text-2xl font-bold font-mono tabular-nums text-slate-900 dark:text-slate-100">
+          <div className="mt-2 text-2xl font-bold font-display kpi-num text-slate-900 dark:text-slate-100">
             {formatBDT(bizExpense)}
           </div>
           <div className="mt-1 text-xs text-slate-500">
@@ -1023,17 +1023,17 @@ export default function SpecializedModulesView({
 
         <div
           onClick={() => setShowProfitAnalysisModal(true)}
-          className="group/profit relative rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xs hover:shadow-xl hover:border-emerald-500/50 transition-all cursor-pointer hover:z-40"
+          className="group/profit relative rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs hover:shadow-lg hover:border-slate-300 dark:hover:border-slate-700 transition-all cursor-pointer hover:z-40"
         >
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
             <span>{bn ? 'নিট লাভ / ক্ষতি (Net Profit / Loss)' : 'Net Profit / Loss'}</span>
             <Wallet className="h-4 w-4 text-emerald-600" />
           </div>
           <div
-            className={`mt-2 text-2xl font-bold font-mono tabular-nums ${
+            className={`mt-2 text-2xl font-bold font-display kpi-num ${
               bizNetProfit >= 0
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-red-600 dark:text-red-400'
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-rose-700 dark:text-rose-400'
             }`}
           >
             {formatBDT(bizNetProfit)}

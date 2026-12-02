@@ -59,17 +59,17 @@ export default function MonthFilterBar({ value, onChange, bn = false }: MonthFil
   const isFiltered = value.year !== 'ALL' || value.month !== 'ALL';
 
   return (
-    <div className="rounded-2xl border border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-4 py-2.5 shadow-xs no-print transition-all">
+    <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 py-2.5 shadow-2xs no-print transition-all">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-xs">
-          <div className="h-7 w-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 border border-emerald-500/20 shadow-2xs">
+        <div className="flex items-center gap-2.5 text-xs">
+          <div className="h-7 w-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center shrink-0 border border-slate-200 dark:border-slate-700">
             <Calendar className="h-3.5 w-3.5" />
           </div>
           <div>
-            <span className="font-bold text-slate-900 dark:text-white">
+            <span className="font-medium text-slate-500 dark:text-slate-400">
               Financial Period:
             </span>{' '}
-            <span className="font-bold text-emerald-600 dark:text-emerald-400 ml-1">
+            <span className="font-display font-semibold text-slate-900 dark:text-white ml-1">
               {formatMonthFilterLabel(value, false)}
             </span>
           </div>

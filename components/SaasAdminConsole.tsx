@@ -525,20 +525,20 @@ export default function SaasAdminConsole() {
       {/* Top SaaS Command Header */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="h-11 w-11 rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-700 text-white flex items-center justify-center shadow-lg shadow-emerald-600/20 shrink-0">
+          <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
             <Sliders className="h-5 w-5" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-black text-slate-900 dark:text-white tracking-tight">
-                SaaS Client & Subscription Control Center
+              <h1 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+                SaaS Client &amp; Subscription Control Center
               </h1>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                 Master Admin Only
               </span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Onboard transport & agro clients with isolated fresh workspaces, manage per-truck quotas, adjust modules, and track monthly billing.
+              Onboard transport &amp; agro clients with isolated fresh workspaces, manage per-truck quotas, adjust modules, and track monthly billing.
             </p>
           </div>
         </div>
@@ -548,7 +548,7 @@ export default function SaasAdminConsole() {
             type="button"
             onClick={() => void loadTenants()}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 cursor-pointer"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -560,7 +560,7 @@ export default function SaasAdminConsole() {
               resetCreateForm();
               setShowCreateModal(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/25 cursor-pointer transition-colors"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer transition-colors"
           >
             <Plus className="h-4 w-4" />
             <span>+ Add Client Subscription</span>
@@ -570,17 +570,17 @@ export default function SaasAdminConsole() {
 
       {/* KPI Metrics Row */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Clients</div>
-          <div className="text-2xl font-black text-slate-900 dark:text-white font-mono mt-1">{kpis.totalClients}</div>
-          <div className="text-[11px] text-emerald-600 font-semibold mt-1">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="text-[11px] font-medium text-slate-500">Total Clients</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white font-display kpi-num mt-1">{kpis.totalClients}</div>
+          <div className="text-[11px] text-slate-500 font-medium mt-1">
             {kpis.activeCount} Active · {kpis.suspendedCount} Suspended
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
-          <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Subscribed Trucks</div>
-          <div className="text-2xl font-black text-sky-600 dark:text-sky-400 font-mono mt-1">
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4">
+          <div className="text-[11px] font-medium text-slate-500">Subscribed Trucks</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white font-display kpi-num mt-1">
             {kpis.totalSubscribedTrucks}
           </div>
           <div className="text-[11px] text-slate-500 mt-1">

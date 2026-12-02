@@ -4596,15 +4596,15 @@ export default function TransportManagementModule({
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
               <Truck className="h-5 w-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
-                  {activeBusiness.name} — Fleet & Transport Management
+                <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                  {activeBusiness.name} — Fleet &amp; Transport Management
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {maxTrucks && maxTrucks > 0
                     ? `${allVehicles.length} / ${maxTrucks} Trucks Subscribed`
                     : `${allVehicles.length} Trucks`}
@@ -4623,7 +4623,7 @@ export default function TransportManagementModule({
             <button
               type="button"
               onClick={handleOpenAddTripModal}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>+ New Trip</span>
@@ -4641,27 +4641,27 @@ export default function TransportManagementModule({
                 }
                 setShowAddVehicleModal(true);
               }}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Truck className="h-3.5 w-3.5 text-emerald-600" />
+              <Truck className="h-3.5 w-3.5 text-slate-500" />
               <span>+ Add Truck</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowAddFuelModal(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
             >
-              <Fuel className="h-3.5 w-3.5 text-sky-600" />
+              <Fuel className="h-3.5 w-3.5 text-slate-500" />
               <span>+ Fuel</span>
             </button>
 
             <button
               type="button"
               onClick={() => setShowAddServiceModal(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-bold transition-all"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
             >
-              <Wrench className="h-3.5 w-3.5 text-amber-600" />
+              <Wrench className="h-3.5 w-3.5 text-slate-500" />
               <span>+ Service</span>
             </button>
           </div>
@@ -4703,41 +4703,41 @@ export default function TransportManagementModule({
       {/* ── TAB 1: TRANSPORT DASHBOARD ─────────────────────────────── */}
       {activeTab === 'dashboard' && (
         <div className="space-y-4">
-          {/* Top 10 Summary Cards (Today's metrics first, Red alert for Under Maintenance, all clickable) */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 text-xs">
+          {/* Top 10 Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
             {/* 1. Today's Total Income (FIRST) */}
             <div
               onClick={() => setShowTodayIncomeModal(true)}
-              className="p-3 rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/40 dark:bg-emerald-950/20 shadow-2xs space-y-1 hover:border-emerald-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 border-l-2 border-l-emerald-600 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
-              <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-bold flex items-center justify-between">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
                 <span>Today&apos;s Income</span>
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-600 group-hover:scale-110 transition-transform" />
+                <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
               </div>
-              <div className="text-xl font-black font-mono text-emerald-700 dark:text-emerald-400">
+              <div className="text-xl font-bold font-display kpi-num text-emerald-700 dark:text-emerald-400">
                 +{formatBDT(dashboardKpis.todayIncome)}
               </div>
-              <div className="text-[10px] text-emerald-600 flex items-center justify-between">
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
                 <span>{todayIncomeData.items.length} income entries</span>
-                <span className="underline decoration-dotted text-[9px] font-bold">Details →</span>
+                <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">Details →</span>
               </div>
             </div>
 
             {/* 2. Today's Total Expenses (SECOND) */}
             <div
               onClick={() => setShowTodayExpenseModal(true)}
-              className="p-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 shadow-2xs space-y-1 hover:border-amber-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 border-l-2 border-l-rose-500 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
-              <div className="text-[11px] text-amber-800 dark:text-amber-300 font-bold flex items-center justify-between">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
                 <span>Today&apos;s Expenses</span>
-                <DollarSign className="h-3.5 w-3.5 text-amber-600 group-hover:scale-110 transition-transform" />
+                <DollarSign className="h-3.5 w-3.5 text-rose-600" />
               </div>
-              <div className="text-xl font-black font-mono text-amber-700 dark:text-amber-400">
+              <div className="text-xl font-bold font-display kpi-num text-rose-700 dark:text-rose-400">
                 -{formatBDT(dashboardKpis.todayExpenses)}
               </div>
-              <div className="text-[10px] text-amber-600 flex items-center justify-between">
-                <span>Fuel, toll, khoraki & road</span>
-                <span className="underline decoration-dotted text-[9px] font-bold">Details →</span>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>Fuel, toll, khoraki &amp; road</span>
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Details →</span>
               </div>
             </div>
 
@@ -4747,36 +4747,36 @@ export default function TransportManagementModule({
                 setSelectedTripStatusFilter('active');
                 setActiveTab('trips');
               }}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-emerald-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
-              <div className="text-[11px] text-emerald-800 dark:text-emerald-300 font-bold flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-600" />
                 <span>Running Trips</span>
               </div>
-              <div className="text-xl font-black font-mono text-emerald-700 dark:text-emerald-400">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {dashboardKpis.runningCount}
               </div>
-              <div className="text-[10px] text-emerald-600 flex items-center justify-between">
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
                 <span>on the road</span>
-                <span className="underline decoration-dotted text-[9px] font-bold">View →</span>
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">View →</span>
               </div>
             </div>
 
             {/* 4. Available Trucks */}
             <div
               onClick={() => setActiveTab('vehicles')}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-sky-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
-              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
                 <span>Available Trucks</span>
-                <Truck className="h-3.5 w-3.5 text-sky-500" />
+                <Truck className="h-3.5 w-3.5 text-slate-400" />
               </div>
-              <div className="text-xl font-black font-mono text-sky-600">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {dashboardKpis.availableCount}
               </div>
-              <div className="text-[10px] text-slate-400 flex items-center justify-between">
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
                 <span>ready for dispatch</span>
-                <span className="underline decoration-dotted text-[9px] font-bold">Fleet →</span>
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Fleet →</span>
               </div>
             </div>
 
@@ -4787,18 +4787,18 @@ export default function TransportManagementModule({
               return (
                 <div
                   onClick={() => setShowMaintenanceModal(true)}
-                  className={`p-3 rounded-xl transition-all cursor-pointer space-y-1 ${
+                  className={`p-3.5 rounded-xl transition-colors cursor-pointer space-y-1 ${
                     inRepair
-                      ? 'border-2 border-rose-400 dark:border-rose-700 bg-rose-50/80 dark:bg-rose-950/40 shadow-xs hover:border-rose-600 hover:shadow-md ring-1 ring-rose-300/50 dark:ring-rose-900/50'
-                      : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-slate-400'
+                      ? 'border border-rose-300 dark:border-rose-800 border-l-2 border-l-rose-600 bg-rose-50/40 dark:bg-rose-950/20 shadow-2xs'
+                      : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-slate-300'
                   }`}
                 >
-                  <div className={`text-[11px] font-bold flex items-center justify-between ${
-                    inRepair ? 'text-rose-700 dark:text-rose-300' : 'text-slate-600 dark:text-slate-400'
+                  <div className={`text-[11px] font-medium flex items-center justify-between ${
+                    inRepair ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'
                   }`}>
                     <span className="flex items-center gap-1">
                       {inRepair ? (
-                        <AlertTriangle className="h-3.5 w-3.5 text-rose-600 animate-bounce" />
+                        <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
                       ) : (
                         <Wrench className="h-3.5 w-3.5 text-slate-400" />
                       )}
@@ -4807,22 +4807,22 @@ export default function TransportManagementModule({
                     <Wrench className={`h-3.5 w-3.5 ${inRepair ? 'text-rose-600' : 'text-slate-400'}`} />
                   </div>
 
-                  <div className={`text-xl font-black font-mono ${
+                  <div className={`text-xl font-bold font-display kpi-num ${
                     inRepair ? 'text-rose-700 dark:text-rose-400' : 'text-slate-900 dark:text-white'
                   }`}>
                     {dashboardKpis.maintenanceCount}
                   </div>
 
-                  <div className="text-[10px] font-semibold flex items-center justify-between">
-                    <span className={inRepair ? 'text-rose-600 font-bold' : 'text-emerald-600 font-bold'}>
-                      {inRepair ? `${dashboardKpis.maintenanceCount} in garage/shop` : '✓ 0 in repair (All Fleet Healthy)'}
+                  <div className="text-[10px] font-medium flex items-center justify-between">
+                    <span className={inRepair ? 'text-rose-600 font-semibold' : 'text-slate-500'}>
+                      {inRepair ? `${dashboardKpis.maintenanceCount} in garage/shop` : 'All fleet operational'}
                     </span>
-                    <span className="underline decoration-dotted text-[9px] text-slate-400 font-bold">Details →</span>
+                    <span className="text-[10px] text-slate-500 font-medium">Details →</span>
                   </div>
 
                   {inRepair && estMaintDemurrage > 0 && (
-                    <div className="text-[10px] font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 rounded-lg px-2 py-1 mt-0.5 border border-amber-200 dark:border-amber-800/50">
-                      ⚠ Delay Demurrage: {formatBDT(estMaintDemurrage)}
+                    <div className="text-[10px] font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 rounded-md px-2 py-1 mt-0.5 border border-amber-200 dark:border-amber-800/50">
+                      Delay Demurrage: {formatBDT(estMaintDemurrage)}
                     </div>
                   )}
                 </div>
@@ -4832,104 +4832,104 @@ export default function TransportManagementModule({
             {/* 6. Total Trucks */}
             <div
               onClick={() => setActiveTab('vehicles')}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-400 cursor-pointer transition-all"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
             >
               <div className="text-[11px] text-slate-500 font-medium">Total Trucks</div>
-              <div className="text-xl font-black font-mono text-slate-900 dark:text-white">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {dashboardKpis.totalTrucks}
               </div>
-              <div className="text-[10px] text-slate-400 flex items-center justify-between">
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
                 <span>{allVehicles.length} registered</span>
-                <span className="underline decoration-dotted text-[9px]">Fleet →</span>
+                <span className="text-[10px] font-medium">Fleet →</span>
               </div>
             </div>
 
             {/* 7. Total Distance Travelled */}
-            <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1">
+            <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1">
               <div className="text-[11px] text-slate-500 font-medium">Total Distance</div>
-              <div className="text-xl font-black font-mono text-slate-900 dark:text-white">
-                {dashboardKpis.totalDistance.toLocaleString()} <span className="text-xs font-normal">KM</span>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {dashboardKpis.totalDistance.toLocaleString()} <span className="text-xs font-normal text-slate-400">KM</span>
               </div>
-              <div className="text-[10px] text-slate-400">{allTrips.length} trips total</div>
+              <div className="text-[10px] text-slate-500">{allTrips.length} trips total</div>
             </div>
 
             {/* 8. Monthly Revenue */}
             <div
               onClick={() => setShowMonthlyRevenueModal(true)}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-emerald-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
               <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
                 <span>Monthly Revenue</span>
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
+                <TrendingUp className="h-3.5 w-3.5 text-slate-400" />
               </div>
-              <div className="text-xl font-black font-mono text-emerald-600">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(dashboardKpis.monthlyRevenue)}
               </div>
-              <div className="text-[10px] text-slate-400 flex items-center justify-between">
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
                 <span>gross freight</span>
-                <span className="underline decoration-dotted text-[9px] font-bold text-emerald-600">Breakdown →</span>
+                <span className="text-[10px] font-medium text-emerald-700 dark:text-emerald-400">Breakdown →</span>
               </div>
             </div>
 
             {/* 9. Monthly Expenses */}
             <div
               onClick={() => setShowMonthlyExpenseModal(true)}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-rose-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
               <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
                 <span>Monthly Expenses</span>
-                <DollarSign className="h-3.5 w-3.5 text-rose-500" />
+                <DollarSign className="h-3.5 w-3.5 text-slate-400" />
               </div>
-              <div className="text-xl font-black font-mono text-rose-600">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {formatBDT(dashboardKpis.monthlyExpenses)}
               </div>
-              <div className="text-[10px] text-slate-400 flex items-center justify-between">
-                <span>fuel, toll & repair</span>
-                <span className="underline decoration-dotted text-[9px] font-bold text-rose-600">Breakdown →</span>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>fuel, toll &amp; repair</span>
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">Breakdown →</span>
               </div>
             </div>
 
             {/* 10. Monthly Net Profit */}
             <div
               onClick={() => setActiveTab('reports')}
-              className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-sky-500 hover:shadow-md cursor-pointer transition-all group"
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors group"
             >
               <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
                 <span>Monthly Net Profit</span>
-                <CheckCircle2 className="h-3.5 w-3.5 text-sky-500" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               </div>
               <div
-                className={`text-xl font-black font-mono ${
-                  dashboardKpis.monthlyNetProfit >= 0 ? 'text-sky-600 dark:text-sky-400' : 'text-rose-600'
+                className={`text-xl font-bold font-display kpi-num ${
+                  dashboardKpis.monthlyNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                 }`}
               >
                 {formatBDT(dashboardKpis.monthlyNetProfit)}
               </div>
-              <div className="text-[10px] text-slate-400 flex items-center justify-between">
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
                 <span>Net Margin</span>
-                <span className="underline decoration-dotted text-[9px] font-bold text-sky-600">P&L Report →</span>
+                <span className="text-[10px] font-medium text-slate-600 dark:text-slate-300">P&amp;L Report →</span>
               </div>
             </div>
           </div>
 
-          {/* ── FLEET ALLOCATION OVERVIEW: 5 GARMENTS vs 2 OPEN MARKET ─── */}
-          <div className="p-3.5 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-gradient-to-r from-purple-50/80 via-white to-sky-50/80 dark:from-purple-950/30 dark:via-slate-900 dark:to-sky-950/20 shadow-2xs space-y-3">
+          {/* ── FLEET ALLOCATION OVERVIEW ─── */}
+          <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-xl bg-purple-100 dark:bg-purple-900/60 text-purple-600 dark:text-purple-300 flex items-center justify-center shrink-0">
+                <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
                   <Building2 className="h-5 w-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
                     <h3 className="font-bold text-sm text-slate-900 dark:text-white">
-                      Fleet Deployment Overview (7 Total Fleet Trucks)
+                      Fleet Deployment Overview ({allVehicles.length} Fleet Trucks)
                     </h3>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                      5 Garments Dedicated • 2 Open Fleet
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                      {garmentsDedicatedTrucks.length} Dedicated • {Math.max(0, allVehicles.length - garmentsDedicatedTrucks.length)} Open Fleet
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                    Ananta Apparels (2 Trucks), Ha-Meem Denim (2 Trucks), Square Fashions (1 Truck) — 2 Trucks available for open market trips.
+                    Allocation across corporate garment factory contracts and open market freight operations.
                   </p>
                 </div>
               </div>
@@ -4941,10 +4941,10 @@ export default function TransportManagementModule({
                     setTruckContractFilter('garments');
                     setActiveTab('vehicles');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600 text-white font-bold text-xs hover:bg-purple-700 shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 font-semibold text-xs hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                 >
-                  <Building2 className="h-3.5 w-3.5" />
-                  <span>View Garments Fleet ({garmentsDedicatedTrucks.length})</span>
+                  <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Garments Fleet ({garmentsDedicatedTrucks.length})</span>
                 </button>
                 <button
                   type="button"
@@ -4952,23 +4952,23 @@ export default function TransportManagementModule({
                     setTruckContractFilter('open');
                     setActiveTab('vehicles');
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-600 text-white font-bold text-xs hover:bg-sky-700 shadow-2xs cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
-                  <Navigation className="h-3.5 w-3.5" />
-                  <span>View Open Fleet ({Math.max(0, allVehicles.length - garmentsDedicatedTrucks.length)})</span>
+                  <Navigation className="h-3.5 w-3.5 text-slate-500" />
+                  <span>Open Fleet ({Math.max(0, allVehicles.length - garmentsDedicatedTrucks.length)})</span>
                 </button>
               </div>
             </div>
 
             {/* Quick 2-Column High-Level Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-xs">
-              <div className="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200 dark:border-purple-900/40 space-y-2">
-                <div className="font-bold text-purple-900 dark:text-purple-300 flex items-center justify-between">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1 text-xs">
+              <div className="p-3 rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Building2 className="h-4 w-4 text-purple-600" />
-                    <span>Garments Dedicated Fleet by Company:</span>
+                    <Building2 className="h-4 w-4 text-slate-500" />
+                    <span>Garments Dedicated Fleet by Company</span>
                   </span>
-                  <span className="font-mono font-bold text-purple-700 dark:text-purple-400">
+                  <span className="font-display kpi-num font-semibold text-slate-700 dark:text-slate-300">
                     {garmentsDedicatedTrucks.length} Trucks
                   </span>
                 </div>
@@ -4978,12 +4978,12 @@ export default function TransportManagementModule({
                     return (
                       <div
                         key={c.id}
-                        className="p-2 rounded-lg bg-white/90 dark:bg-slate-900/80 border border-purple-100 dark:border-purple-900/40 flex items-center justify-between text-xs"
+                        className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs"
                       >
                         <div>
-                          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                            <span>🏢 {c.clientName || c.customerName}</span>
-                            <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300 font-mono">
+                          <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                            <span>{c.clientName || c.customerName}</span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 font-mono">
                               {item.assignedTrucks.length} Trucks
                             </span>
                           </div>
@@ -4996,7 +4996,7 @@ export default function TransportManagementModule({
                         <button
                           type="button"
                           onClick={() => setActiveTab('garments')}
-                          className="text-[11px] font-bold text-purple-600 hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                         >
                           View →
                         </button>
@@ -5006,22 +5006,22 @@ export default function TransportManagementModule({
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900/40 space-y-2">
-                <div className="font-bold text-sky-900 dark:text-sky-300 flex items-center justify-between">
+              <div className="p-3 rounded-lg bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Navigation className="h-4 w-4 text-sky-600" />
-                    <span>Open Market Fleet:</span>
+                    <Navigation className="h-4 w-4 text-slate-500" />
+                    <span>Open Market Fleet</span>
                   </span>
-                  <span className="font-mono font-bold text-sky-700 dark:text-sky-400">
+                  <span className="font-display kpi-num font-semibold text-slate-700 dark:text-slate-300">
                     {allVehicles.filter((v) => !getTruckAssignedGarments(v.registrationNumber)).length} Trucks
                   </span>
                 </div>
-                <div className="p-3 rounded-lg bg-white/90 dark:bg-slate-900/80 border border-sky-100 dark:border-sky-900/40 space-y-1.5 text-xs">
+                <div className="p-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 space-y-1.5 text-xs">
                   {(() => {
                     const openTrucks = allVehicles.filter((v) => !getTruckAssignedGarments(v.registrationNumber));
                     return (
                       <>
-                        <div className="font-semibold text-slate-800 dark:text-slate-200">
+                        <div className="font-medium text-slate-800 dark:text-slate-200">
                           {openTrucks.length} {openTrucks.length === 1 ? 'Truck' : 'Trucks'} ready for ad-hoc open market freight &amp; return cargo trips.
                         </div>
                         <div className="text-[11px] text-slate-500 font-mono truncate">
@@ -5041,7 +5041,7 @@ export default function TransportManagementModule({
                       setTruckContractFilter('open');
                       setActiveTab('vehicles');
                     }}
-                    className="text-[11px] font-bold text-sky-600 hover:underline cursor-pointer pt-1 block"
+                    className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer pt-1 block"
                   >
                     Manage Open Fleet Trucks →
                   </button>
@@ -5540,7 +5540,7 @@ export default function TransportManagementModule({
                             setSelectedTruckForStatement(v);
                             setShowTruckMonthlyStatementModal(true);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-purple-600 text-white hover:bg-purple-700 text-[10px] font-bold shadow-2xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-[10px] font-semibold transition-colors cursor-pointer"
                           title="Monthly Performance & Income Statement (PDF)"
                         >
                           <FileText className="h-3 w-3" />
@@ -5552,7 +5552,7 @@ export default function TransportManagementModule({
                             setSelectedTruckForDetails(v);
                             setTruckDetailsActiveTab('overview');
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 text-[10px] font-bold shadow-2xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-emerald-700 hover:text-white hover:border-emerald-700 text-[10px] font-semibold transition-colors cursor-pointer"
                           title="View Detailed Truck Profile, Trips & Financial Ledger"
                         >
                           <Eye className="h-3 w-3" />
@@ -5561,10 +5561,10 @@ export default function TransportManagementModule({
                         <button
                           type="button"
                           onClick={() => handleOpenEditVehicle(v)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-sky-600 text-white hover:bg-sky-700 text-[10px] font-bold shadow-2xs transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-[10px] font-semibold transition-colors cursor-pointer"
                           title="Edit / Update Truck Details"
                         >
-                          <span>✏ Edit</span>
+                          <span>Edit</span>
                         </button>
                         <button
                           type="button"
@@ -5601,16 +5601,16 @@ export default function TransportManagementModule({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <div className="flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-purple-600" />
+                <Building2 className="h-5 w-5 text-slate-500" />
                 <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                  Garments Dedicated Fleet & Client Contracts
+                  Garments Dedicated Fleet &amp; Client Contracts
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300">
+                <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                   {garmentsDedicatedTrucks.length} Dedicated Trucks • {allGarmentsContracts.length} RMG Clients
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
-                {garmentsDedicatedTrucks.length} of your {allVehicles.length} fleet trucks are dedicated to corporate garment factories. Click "+ Start Trip" to send any truck on a trip in seconds.
+                {garmentsDedicatedTrucks.length} of your {allVehicles.length} fleet trucks are dedicated to corporate garment factories. Click &quot;+ Start Trip&quot; to send any truck on a trip in seconds.
               </p>
             </div>
 
@@ -5618,7 +5618,7 @@ export default function TransportManagementModule({
               <button
                 type="button"
                 onClick={() => openQuickGarmentsDispatch()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Truck className="h-3.5 w-3.5" />
                 <span>+ Start Garments Trip</span>
@@ -5627,7 +5627,7 @@ export default function TransportManagementModule({
               <button
                 type="button"
                 onClick={openNewGarmentsModal}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>+ New Contract</span>
@@ -5635,23 +5635,22 @@ export default function TransportManagementModule({
             </div>
           </div>
 
-          {/* Business Guide Banner (Explaining Garments Transport & Trips in plain English) */}
-          <div className="p-3.5 rounded-xl border border-purple-200 dark:border-purple-900/60 bg-gradient-to-r from-purple-50/70 to-indigo-50/50 dark:from-purple-950/30 dark:to-indigo-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          {/* Business Guide Banner */}
+          <div className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="space-y-1">
-              <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span className="text-purple-600 text-sm">💡</span>
-                <span>How Garments Fleet & Trips Work:</span>
+              <div className="font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <span>How Garments Fleet &amp; Trips Work</span>
               </div>
               <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                 1. <strong>Dedicated Fleet:</strong> {garmentsDedicatedTrucks.length} of your {allVehicles.length} trucks are assigned to garment factories.<br />
-                2. <strong>Billing:</strong> Factories pay either <strong>Per-Trip</strong> (e.g. ৳14,500/trip on delivery) or <strong>Monthly Fixed</strong> (e.g. ৳220,000/month flat rent).<br />
-                3. <strong>Start Trip:</strong> Whenever a truck leaves the factory with goods, click <strong>+ Start Trip</strong>. Driver, loading address, and agreed fare are pre-filled in 5 seconds!
+                2. <strong>Billing:</strong> Factories pay either <strong>Per-Trip</strong> or <strong>Monthly Fixed</strong> rent.<br />
+                3. <strong>Start Trip:</strong> Whenever a truck leaves the factory with goods, click <strong>+ Start Trip</strong> to pre-fill driver, route, and agreed fare.
               </p>
             </div>
             <button
               type="button"
               onClick={() => openQuickGarmentsDispatch()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs transition-colors cursor-pointer shrink-0"
             >
               <Truck className="h-4 w-4" />
               <span>+ Start Garments Trip</span>
@@ -5661,39 +5660,39 @@ export default function TransportManagementModule({
           {/* 4 Top KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1">
-              <div className="text-[11px] text-slate-500 font-semibold flex items-center justify-between">
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
                 <span>Dedicated Fleet</span>
-                <Truck className="h-3.5 w-3.5 text-purple-500" />
+                <Truck className="h-3.5 w-3.5 text-slate-400" />
               </div>
-              <div className="text-xl font-black font-mono text-purple-600 dark:text-purple-400">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {garmentsDedicatedTrucks.length}{' '}
                 <span className="text-xs font-normal text-slate-400">/ {allVehicles.length} Trucks</span>
               </div>
-              <div className="text-[10px] text-purple-600 font-bold">{garmentsDedicatedTrucks.length} Trucks Allocated to Garments</div>
+              <div className="text-[10px] text-slate-500 font-medium">{garmentsDedicatedTrucks.length} Trucks Allocated to Garments</div>
             </div>
 
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1">
-              <div className="text-[11px] text-slate-500 font-semibold flex items-center justify-between">
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
                 <span>Open Market Fleet</span>
-                <Navigation className="h-3.5 w-3.5 text-sky-500" />
+                <Navigation className="h-3.5 w-3.5 text-slate-400" />
               </div>
-              <div className="text-xl font-black font-mono text-sky-600 dark:text-sky-400">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {allVehicles.length - garmentsDedicatedTrucks.length}{' '}
                 <span className="text-xs font-normal text-slate-400">Trucks</span>
               </div>
-              <div className="text-[10px] text-slate-400">General Cargo & Open Trips</div>
+              <div className="text-[10px] text-slate-500">General Cargo &amp; Open Trips</div>
             </div>
 
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1">
-              <div className="text-[11px] text-slate-500 font-semibold flex items-center justify-between">
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
                 <span>Corporate Clients</span>
-                <Building2 className="h-3.5 w-3.5 text-indigo-500" />
+                <Building2 className="h-3.5 w-3.5 text-slate-400" />
               </div>
-              <div className="text-xl font-black font-mono text-indigo-600 dark:text-indigo-400">
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                 {allGarmentsContracts.length}{' '}
                 <span className="text-xs font-normal text-slate-400">Factories</span>
               </div>
-              <div className="text-[10px] text-slate-400">Ananta, Ha-Meem, Square</div>
+              <div className="text-[10px] text-slate-500">Active RMG contracts</div>
             </div>
 
             <div className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/40 space-y-1">

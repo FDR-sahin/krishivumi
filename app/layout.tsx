@@ -1,22 +1,23 @@
 import type { Metadata } from 'next';
 import {
-  Outfit,
+  Inter,
+  Poppins,
   Hind_Siliguri,
   JetBrains_Mono,
 } from 'next/font/google';
 import './globals.css';
 
-const outfitDisplay = Outfit({
+const interDisplay = Inter({
   subsets: ['latin'],
-  weight: ['500', '600', '700', '800', '900'],
-  variable: '--font-display',
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-inter',
   display: 'swap',
 });
 
-const outfitSans = Outfit({
+const poppinsSans = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
+  variable: '--font-poppins',
   display: 'swap',
 });
 
@@ -63,7 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      className={`${outfitDisplay.variable} ${outfitSans.variable} ${hindSiliguri.variable} ${jetbrainsMono.variable}`}
+      className={`${interDisplay.variable} ${poppinsSans.variable} ${hindSiliguri.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -71,7 +72,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="googlebot" content="noindex, nofollow" />
       </head>
       <body
-        className="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-emerald-600 selection:text-white"
+        className="bg-[#F8FAFC] text-slate-900 dark:bg-[#090D16] dark:text-slate-100 antialiased selection:bg-emerald-700 selection:text-white"
         suppressHydrationWarning
       >
         {children}

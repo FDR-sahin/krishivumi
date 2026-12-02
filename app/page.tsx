@@ -132,79 +132,79 @@ function getBusinessAccent(templateType?: string) {
   switch (templateType) {
     case 'poultry':
       return {
-        bar: 'bg-amber-500',
-        gradientBar: 'from-amber-500 via-orange-500 to-yellow-400',
-        glowBorder: 'hover:border-amber-500/60 hover:shadow-amber-500/10',
-        iconBg: 'bg-gradient-to-br from-amber-500/20 via-orange-500/15 to-amber-500/5 text-amber-600 dark:text-amber-400 border border-amber-500/30 shadow-xs ring-amber-500/20',
-        tagBg: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/20',
+        bar: 'bg-slate-400',
+        gradientBar: 'bg-slate-300',
+        glowBorder: 'hover:border-slate-300 dark:hover:border-slate-700',
+        iconBg: 'bg-slate-800/90 text-amber-400 border border-slate-700/80',
+        tagBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         divisionTag: 'POULTRY & BROILER HUB',
         divisionTagBn: 'POULTRY & BROILER HUB',
-        kpiHighlight: 'text-amber-600 dark:text-amber-400',
+        kpiHighlight: 'text-slate-900 dark:text-white',
         chips: ['15,000 Bird Cap', 'Tunnel Ventilation', '4-Grade Sales'],
         chipsBn: ['15,000 Bird Cap', 'Tunnel Ventilation', '4-Grade Sales'],
       };
     case 'cattle':
       return {
-        bar: 'bg-emerald-500',
-        gradientBar: 'from-emerald-500 via-teal-500 to-green-400',
-        glowBorder: 'hover:border-emerald-500/60 hover:shadow-emerald-500/10',
-        iconBg: 'bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-xs ring-emerald-500/20',
-        tagBg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
+        bar: 'bg-emerald-600',
+        gradientBar: 'bg-emerald-600',
+        glowBorder: 'hover:border-slate-300 dark:hover:border-slate-700',
+        iconBg: 'bg-slate-800/90 text-emerald-400 border border-slate-700/80',
+        tagBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         divisionTag: 'DAIRY HERD & BEEF FATTENING',
         divisionTagBn: 'DAIRY HERD & BEEF FATTENING',
-        kpiHighlight: 'text-emerald-600 dark:text-emerald-400',
+        kpiHighlight: 'text-slate-900 dark:text-white',
         chips: ['DeLaval 12-Pt Parlour', 'Holstein Dairy', 'Corn Silage'],
         chipsBn: ['DeLaval 12-Pt Parlour', 'Holstein Dairy', 'Corn Silage'],
       };
     case 'goat':
       return {
-        bar: 'bg-purple-500',
-        gradientBar: 'from-purple-500 via-indigo-500 to-pink-500',
-        glowBorder: 'hover:border-purple-500/60 hover:shadow-purple-500/10',
-        iconBg: 'bg-gradient-to-br from-purple-500/20 via-indigo-500/15 to-purple-500/5 text-purple-600 dark:text-purple-400 border border-purple-500/30 shadow-xs ring-purple-500/20',
-        tagBg: 'bg-purple-500/10 text-purple-700 dark:text-purple-300 border-purple-500/20',
+        bar: 'bg-slate-500',
+        gradientBar: 'bg-slate-400',
+        glowBorder: 'hover:border-slate-300 dark:hover:border-slate-700',
+        iconBg: 'bg-slate-800/90 text-slate-300 border border-slate-700/80',
+        tagBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         divisionTag: 'SMALL RUMINANT & PEDIGREE',
         divisionTagBn: 'SMALL RUMINANT & PEDIGREE',
-        kpiHighlight: 'text-purple-600 dark:text-purple-400',
+        kpiHighlight: 'text-slate-900 dark:text-white',
         chips: ['Purebred Black Bengal', '4 Slatted Sheds', 'Sire/Dam Pedigree'],
         chipsBn: ['Purebred Black Bengal', '4 Slatted Sheds', 'Sire/Dam Pedigree'],
       };
     case 'fish':
       return {
-        bar: 'bg-cyan-500',
-        gradientBar: 'from-cyan-500 via-blue-500 to-teal-400',
-        glowBorder: 'hover:border-cyan-500/60 hover:shadow-cyan-500/10',
-        iconBg: 'bg-gradient-to-br from-cyan-500/20 via-blue-500/15 to-cyan-500/5 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 shadow-xs ring-cyan-500/20',
-        tagBg: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/20',
+        bar: 'bg-teal-600',
+        gradientBar: 'bg-teal-600',
+        glowBorder: 'hover:border-slate-300 dark:hover:border-slate-700',
+        iconBg: 'bg-slate-800/90 text-teal-400 border border-slate-700/80',
+        tagBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         divisionTag: 'SCIENTIFIC AQUACULTURE HUB',
         divisionTagBn: 'SCIENTIFIC AQUACULTURE HUB',
-        kpiHighlight: 'text-cyan-600 dark:text-cyan-400',
+        kpiHighlight: 'text-slate-900 dark:text-white',
         chips: ['420 Decimals Water', '16 Paddle Aerators', 'DO & pH Monitor'],
         chipsBn: ['420 Decimals Water', '16 Paddle Aerators', 'DO & pH Monitor'],
       };
     case 'transport':
       return {
-        bar: 'bg-blue-600',
-        gradientBar: 'from-blue-600 via-sky-500 to-indigo-500',
-        glowBorder: 'hover:border-blue-500/60 hover:shadow-blue-500/10',
-        iconBg: 'bg-gradient-to-br from-blue-500/20 via-sky-500/15 to-blue-500/5 text-blue-600 dark:text-blue-400 border border-blue-500/30 shadow-xs ring-blue-500/20',
-        tagBg: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/20',
+        bar: 'bg-slate-700',
+        gradientBar: 'bg-slate-600',
+        glowBorder: 'hover:border-slate-300 dark:hover:border-slate-700',
+        iconBg: 'bg-slate-800/90 text-sky-400 border border-slate-700/80',
+        tagBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         divisionTag: 'LOGISTICS & FLEET TELEMETRY',
         divisionTagBn: 'LOGISTICS & FLEET TELEMETRY',
-        kpiHighlight: 'text-blue-600 dark:text-blue-400',
+        kpiHighlight: 'text-slate-900 dark:text-white',
         chips: ['8 Commercial Fleet', 'Inter-District Routes', 'Diesel & Tolls'],
         chipsBn: ['8 Commercial Fleet', 'Inter-District Routes', 'Diesel & Tolls'],
       };
     default:
       return {
         bar: 'bg-emerald-600',
-        gradientBar: 'from-emerald-500 via-teal-500 to-cyan-500',
-        glowBorder: 'hover:border-emerald-500/60 hover:shadow-emerald-500/10',
-        iconBg: 'bg-gradient-to-br from-emerald-500/20 via-teal-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 shadow-xs ring-emerald-500/20',
-        tagBg: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
+        gradientBar: 'bg-emerald-600',
+        glowBorder: 'hover:border-slate-300 dark:hover:border-slate-700',
+        iconBg: 'bg-slate-800/90 text-emerald-400 border border-slate-700/80',
+        tagBg: 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700',
         divisionTag: 'COMMERCIAL AGRO DIVISION',
         divisionTagBn: 'COMMERCIAL AGRO DIVISION',
-        kpiHighlight: 'text-emerald-600 dark:text-emerald-400',
+        kpiHighlight: 'text-slate-900 dark:text-white',
         chips: ['Double-Entry Ledger', 'Direct Farm Billing', 'Active Unit'],
         chipsBn: ['Double-Entry Ledger', 'Direct Farm Billing', 'Active Unit'],
       };
@@ -1509,10 +1509,10 @@ export default function AgroErpApp() {
                   setActiveNav('dashboard');
                   setMobileDrawerOpen(false);
                 }}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
                   activeNav === 'dashboard'
-                    ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white shadow-lg shadow-emerald-950/40 ring-1 ring-white/15'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                    ? 'bg-emerald-600/15 text-emerald-400 font-semibold border border-emerald-500/25'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                 }`}
               >
                 <LayoutDashboard className="h-4 w-4 shrink-0" />
@@ -1528,13 +1528,13 @@ export default function AgroErpApp() {
                     setActiveNav('saas_admin');
                     setMobileDrawerOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold transition-all cursor-pointer ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
                     activeNav === 'saas_admin'
-                      ? 'bg-gradient-to-r from-sky-600 via-indigo-600 to-sky-700 text-white shadow-lg shadow-sky-950/40 ring-1 ring-white/15'
-                      : 'text-sky-300 hover:text-white hover:bg-sky-950/50 border border-sky-500/20'
+                      ? 'bg-slate-800 text-white font-semibold border border-slate-700'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
                   }`}
                 >
-                  <Sliders className="h-4 w-4 shrink-0" />
+                  <Sliders className="h-4 w-4 shrink-0 text-emerald-400" />
                   {expanded && (
                     <span className="truncate">SaaS Clients &amp; Plans</span>
                   )}
@@ -1637,10 +1637,10 @@ export default function AgroErpApp() {
                     setActiveNav(item.id);
                     setMobileDrawerOpen(false);
                   }}
-                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-medium transition-all cursor-pointer ${
+                  className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
                     activeNav === item.id
-                      ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white font-bold shadow-lg shadow-emerald-950/40 ring-1 ring-white/15'
-                      : 'text-slate-400 hover:text-white hover:bg-slate-800/70'
+                      ? 'bg-emerald-600/15 text-emerald-400 font-semibold border border-emerald-500/25'
+                      : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60'
                   }`}
                 >
                   <item.Icon className="h-4 w-4 shrink-0" />
@@ -1661,7 +1661,7 @@ export default function AgroErpApp() {
                 className="flex items-center gap-2.5 min-w-0 text-left hover:opacity-90 transition-opacity cursor-pointer group flex-1"
                 title={bn ? 'প্রোফাইল ও পরিচয়পত্র দেখুন' : 'View Profile Card'}
               >
-                <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white flex items-center justify-center font-black text-xs shadow-md shadow-emerald-950/40 shrink-0 ring-1 ring-white/10 overflow-hidden">
+                <div className="h-8 w-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-display font-bold text-xs shrink-0 ring-1 ring-white/10 overflow-hidden">
                   {user.photoUrl ? (
                     <img
                       src={user.photoUrl}
@@ -1676,17 +1676,17 @@ export default function AgroErpApp() {
                   )}
                 </div>
                 <div className="min-w-0 leading-tight">
-                  <div className="text-xs font-bold text-white truncate max-w-[125px] group-hover:text-emerald-400 transition-colors">
+                  <div className="text-xs font-semibold text-white truncate max-w-[125px] group-hover:text-emerald-400 transition-colors">
                     {user.displayName || (bn ? 'অ্যাডমিন' : 'Admin')}
                   </div>
-                  <div className="text-[10px] font-semibold text-emerald-400 uppercase tracking-wide truncate">
+                  <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wide truncate">
                     {userRole === 'super_admin'
-                      ? bn ? '👑 সুপার অ্যাডমিন' : '👑 Super Admin'
+                      ? bn ? 'সুপার অ্যাডমিন' : 'Super Admin'
                       : userRole === 'super_manager'
-                      ? bn ? '👔 প্রধান ম্যানেজার' : '👔 COO'
+                      ? bn ? 'প্রধান ম্যানেজার' : 'General Manager'
                       : userRole === 'business_manager'
-                      ? bn ? '💼 শাখা ম্যানেজার' : '💼 Branch Mgr'
-                      : bn ? '👤 কর্মী' : '👤 Staff'}
+                      ? bn ? 'শাখা ম্যানেজার' : 'Branch Manager'
+                      : bn ? 'কর্মী' : 'Staff'}
                   </div>
                 </div>
               </button>
@@ -1707,7 +1707,7 @@ export default function AgroErpApp() {
                 className="w-full flex items-center justify-center p-2 rounded-xl hover:bg-slate-800 transition-colors cursor-pointer"
                 title={user.displayName || (bn ? 'প্রোফাইল' : 'Profile')}
               >
-                <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 text-white flex items-center justify-center font-black text-xs overflow-hidden">
+                <div className="h-8 w-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center font-display font-bold text-xs overflow-hidden">
                   {user.photoUrl ? (
                     <img
                       src={user.photoUrl}
@@ -1924,7 +1924,7 @@ export default function AgroErpApp() {
               className="hidden md:flex items-center gap-2.5 pl-2.5 ml-1 border-l border-slate-200 dark:border-slate-800 text-left hover:opacity-90 transition-all cursor-pointer group"
               title={bn ? 'প্রোফাইল ও এনআইডি পরিচয়পত্র দেখুন' : 'View Profile & NID'}
             >
-              <div className="h-8 w-8 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-xs font-extrabold shadow-xs overflow-hidden group-hover:ring-2 group-hover:ring-emerald-500 transition-all">
+              <div className="h-8 w-8 rounded-lg bg-emerald-700 text-white flex items-center justify-center text-xs font-display font-bold overflow-hidden group-hover:ring-2 group-hover:ring-emerald-600 transition-all">
                 {user.photoUrl ? (
                   <img
                     src={user.photoUrl}
@@ -1981,22 +1981,22 @@ export default function AgroErpApp() {
 
           {/* 3-Day Month-End Automated Payroll Reminder Alert Banner */}
           {payrollSummary.isThreeDaysBeforeMonthEnd && !dismissedPayrollAlert && (
-            <div className="rounded-3xl border-2 border-amber-400 dark:border-amber-600 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/5 dark:from-amber-950/40 dark:via-orange-950/25 dark:to-transparent p-5 sm:p-6 shadow-xl shadow-amber-500/5 space-y-4 animate-in fade-in duration-300">
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/25 p-5 space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white flex items-center justify-center text-xl shrink-0 shadow-md shadow-amber-500/30">
-                    🔔
+                  <div className="h-10 w-10 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-200 dark:border-amber-800">
+                    <Bell className="h-5 w-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h2 className="text-base sm:text-lg font-black text-slate-900 dark:text-white">
+                      <h2 className="text-base font-bold text-slate-900 dark:text-white">
                         {bn ? payrollSummary.alertTitleBn : payrollSummary.alertTitleEn}
                       </h2>
-                      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-rose-500 text-white">
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-200 dark:border-amber-800">
                         {bn ? `আর মাত্র ${payrollSummary.daysRemaining} দিন বাকি` : `${payrollSummary.daysRemaining} Days Left`}
                       </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1 leading-relaxed max-w-3xl">
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1 leading-relaxed max-w-3xl">
                       {bn ? payrollSummary.alertMessageBn : payrollSummary.alertMessageEn}
                     </p>
                   </div>
@@ -2006,7 +2006,7 @@ export default function AgroErpApp() {
                   <button
                     type="button"
                     onClick={() => setActiveNav('stakeholders')}
-                    className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold shadow-md shadow-emerald-600/30 flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
                   >
                     <Users className="h-4 w-4" />
                     <span>{bn ? 'পে-রোল প্রদান ও ভিউ →' : 'Review & Disburse Payroll →'}</span>
@@ -2057,20 +2057,20 @@ export default function AgroErpApp() {
               {/* Client Tenant Subscription Plan Status Banner */}
               {user.accountScope === 'tenant' && subscription && (
                 <div
-                  className={`rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  className={`rounded-xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     subscription.status === 'expired' ||
                     (subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10))
-                      ? 'border-rose-300 bg-rose-50/90 dark:bg-rose-950/30 dark:border-rose-900/60'
-                      : 'border-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/20 dark:border-emerald-900/50'
+                      ? 'border-rose-200 bg-rose-50/70 dark:bg-rose-950/30 dark:border-rose-900/60'
+                      : 'border-slate-200 bg-white dark:bg-slate-900 dark:border-slate-800'
                   }`}
                 >
                   <div className="flex items-start sm:items-center gap-3">
                     <div
-                      className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${
+                      className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 border ${
                         subscription.status === 'expired' ||
                         (subscription.expiryDate && subscription.expiryDate < new Date().toISOString().slice(0, 10))
-                          ? 'bg-rose-600 text-white'
-                          : 'bg-emerald-600 text-white'
+                          ? 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/50 dark:text-rose-300 dark:border-rose-800'
+                          : 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
                       }`}
                     >
                       {subscription.status === 'expired' ||
@@ -2129,77 +2129,81 @@ export default function AgroErpApp() {
               {/* 12-Month Period Filter Bar (English) */}
               <MonthFilterBar value={monthFilter} onChange={setMonthFilter} bn={false} />
 
-              {/* 6 TOP EXECUTIVE KPI CARDS (Matching Client Demo SaaS Layout) */}
-              <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5 sm:gap-4">
+              {/* 6 TOP EXECUTIVE KPI CARDS */}
+              <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
                 {/* 1. Total Revenue */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                       <span>Total Revenue</span>
-                      <Coins className="h-3.5 w-3.5 text-teal-600" />
+                      <Coins className="h-3.5 w-3.5 text-slate-400" />
                     </div>
-                    <div className="mt-2 text-lg sm:text-xl font-black font-mono text-slate-900 dark:text-white truncate">
+                    <div className="mt-2 text-lg sm:text-xl font-bold font-display kpi-num text-slate-900 dark:text-white truncate">
                       {userRole === 'employee' ? '•••' : formatBDT(executiveMetrics.revenue)}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md w-fit">
-                    <TrendingUp className="h-3 w-3" />
-                    <span>+12.5% vs last month</span>
+                  <div className="mt-2.5 text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">
+                    Selected period operating sales
                   </div>
                 </div>
 
                 {/* 2. Gross Profit */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                       <span>Gross Profit</span>
-                      <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+                      <TrendingUp className="h-3.5 w-3.5 text-slate-400" />
                     </div>
-                    <div className="mt-2 text-lg sm:text-xl font-black font-mono text-slate-900 dark:text-white truncate">
+                    <div className="mt-2 text-lg sm:text-xl font-bold font-display kpi-num text-slate-900 dark:text-white truncate">
                       {userRole === 'employee' ? '•••' : formatBDT(executiveMetrics.grossProfit)}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md w-fit">
-                    <TrendingUp className="h-3 w-3" />
-                    <span>+8.7% vs last month</span>
+                  <div className="mt-2.5 text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">
+                    Revenue minus direct OpEx
                   </div>
                 </div>
 
                 {/* 3. EBITDA */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                       <span>EBITDA</span>
-                      <Wallet className="h-3.5 w-3.5 text-blue-600" />
+                      <Wallet className="h-3.5 w-3.5 text-slate-400" />
                     </div>
-                    <div className="mt-2 text-lg sm:text-xl font-black font-mono text-slate-900 dark:text-white truncate">
+                    <div className="mt-2 text-lg sm:text-xl font-bold font-display kpi-num text-slate-900 dark:text-white truncate">
                       {userRole === 'employee' ? '•••' : formatBDT(executiveMetrics.ebitda)}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md w-fit">
-                    <TrendingUp className="h-3 w-3" />
-                    <span>+10.2% vs last month</span>
+                  <div className="mt-2.5 text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">
+                    Operating earnings summary
                   </div>
                 </div>
 
                 {/* 4. Net Profit Card with Interactive Hover Breakdown */}
-                <div className="group/profit relative rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:shadow-xl hover:border-emerald-500/50 transition-all flex flex-col justify-between cursor-help hover:z-40">
+                <div className="group/profit relative rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs hover:shadow-lg hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between cursor-help hover:z-40">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
                       <span>Net Profit</span>
                       <Coins className="h-3.5 w-3.5 text-emerald-600" />
                     </div>
-                    <div className="mt-2 text-lg sm:text-xl font-black font-mono text-emerald-600 dark:text-emerald-400 truncate">
+                    <div
+                      className={`mt-2 text-lg sm:text-xl font-bold font-display kpi-num truncate ${
+                        executiveMetrics.netProfit >= 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-rose-700 dark:text-rose-400'
+                      }`}
+                    >
                       {userRole === 'employee' ? '•••' : formatBDT(executiveMetrics.netProfit)}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center justify-between gap-1">
-                    <div className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md w-fit">
-                      <TrendingUp className="h-3 w-3" />
-                      <span>+15.4% vs last month</span>
-                    </div>
-                    <span className="text-[10px] font-semibold text-slate-400 dark:text-slate-500 hidden sm:inline">
-                      Hover info
+                  <div className="mt-2.5 flex items-center justify-between gap-1 text-[11px]">
+                    <span className="font-medium text-slate-500 dark:text-slate-400">
+                      {executiveMetrics.revenue > 0
+                        ? `${((executiveMetrics.netProfit / executiveMetrics.revenue) * 100).toFixed(1)}% margin`
+                        : '0.0% margin'}
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-400 dark:text-slate-500 hidden sm:inline">
+                      Details
                     </span>
                   </div>
 
@@ -2207,87 +2211,86 @@ export default function AgroErpApp() {
                   <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-72 sm:w-80 opacity-0 invisible group-hover/profit:opacity-100 group-hover/profit:visible transition-all duration-200 transform -translate-y-2 group-hover/profit:translate-y-0 pointer-events-none z-50">
                     {/* Center upward pointer */}
                     <div className="w-0 h-0 border-x-8 border-x-transparent border-b-8 border-b-slate-900/95 dark:border-b-slate-950/95 mx-auto -mb-0.5" />
-                    <div className="bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white rounded-2xl p-4 shadow-2xl border border-emerald-500/40 space-y-3 ring-1 ring-white/10">
+                    <div className="bg-slate-900/95 dark:bg-slate-950/95 backdrop-blur-md text-white rounded-xl p-4 shadow-2xl border border-slate-700/80 space-y-3">
                       <div className="flex items-center justify-between border-b border-slate-800 pb-2">
                         <div className="flex items-center gap-1.5">
                           <Coins className="h-4 w-4 text-emerald-400" />
-                          <span className="text-xs font-bold text-slate-100">
+                          <span className="text-xs font-semibold font-display text-slate-100">
                             Consolidated Net Profit
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold font-display kpi-num bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                           {executiveMetrics.revenue > 0
                             ? `${((executiveMetrics.netProfit / executiveMetrics.revenue) * 100).toFixed(1)}% Margin`
                             : '0% Margin'}
                         </span>
                       </div>
 
-                      <div className="text-center py-1 bg-slate-800/40 rounded-xl border border-slate-800">
-                        <div className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                      <div className="text-center py-1.5 bg-slate-800/40 rounded-lg border border-slate-800">
+                        <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
                           Total Profit Across All Units
                         </div>
-                        <div className="text-2xl font-black font-mono tracking-tight text-emerald-400 mt-0.5">
+                        <div className="text-2xl font-bold font-display kpi-num text-emerald-400 mt-0.5">
                           {formatBDT(executiveMetrics.netProfit)}
                         </div>
                       </div>
 
-                      <div className="bg-slate-950/80 rounded-xl p-2.5 space-y-1.5 text-xs font-mono border border-slate-800">
+                      <div className="bg-slate-950/80 rounded-lg p-2.5 space-y-1.5 text-xs border border-slate-800">
                         <div className="flex items-center justify-between text-slate-300">
-                          <span className="text-[11px] font-sans">Revenue:</span>
-                          <span className="font-bold text-emerald-400">+{formatBDT(executiveMetrics.revenue)}</span>
+                          <span className="text-[11px]">Revenue:</span>
+                          <span className="font-semibold font-display kpi-num text-emerald-400">+{formatBDT(executiveMetrics.revenue)}</span>
                         </div>
                         <div className="flex items-center justify-between text-slate-300">
-                          <span className="text-[11px] font-sans">Expenses:</span>
-                          <span className="font-bold text-amber-300">-{formatBDT(kpiTotals.totalExpenses || (executiveMetrics.revenue - executiveMetrics.netProfit))}</span>
+                          <span className="text-[11px]">Expenses:</span>
+                          <span className="font-semibold font-display kpi-num text-rose-400">-{formatBDT(kpiTotals.totalExpenses || (executiveMetrics.revenue - executiveMetrics.netProfit))}</span>
                         </div>
                         <div className="flex items-center justify-between text-slate-300 pt-1 border-t border-slate-800/80">
-                          <span className="text-[11px] font-sans">Gross Profit:</span>
-                          <span className="font-bold text-slate-200">{formatBDT(executiveMetrics.grossProfit)}</span>
+                          <span className="text-[11px]">Gross Profit:</span>
+                          <span className="font-semibold font-display kpi-num text-slate-200">{formatBDT(executiveMetrics.grossProfit)}</span>
                         </div>
                         <div className="flex items-center justify-between text-slate-300">
-                          <span className="text-[11px] font-sans">EBITDA:</span>
-                          <span className="font-bold text-blue-400">{formatBDT(executiveMetrics.ebitda)}</span>
+                          <span className="text-[11px]">EBITDA:</span>
+                          <span className="font-semibold font-display kpi-num text-slate-200">{formatBDT(executiveMetrics.ebitda)}</span>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
                         <span>Audited General Ledger</span>
-                        <span className="text-emerald-400 font-semibold">100% Reconciled</span>
+                        <span className="text-emerald-400 font-medium">Reconciled</span>
                       </div>
                     </div>
                   </div>
                 </div>
 
                 {/* 5. Total Orders */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      <span>Total Orders</span>
-                      <Package className="h-3.5 w-3.5 text-indigo-600" />
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <span>Total Vouchers</span>
+                      <Package className="h-3.5 w-3.5 text-slate-400" />
                     </div>
-                    <div className="mt-2 text-lg sm:text-xl font-black font-mono text-slate-900 dark:text-white">
+                    <div className="mt-2 text-lg sm:text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
                       {executiveMetrics.totalOrders}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 rounded-md w-fit">
-                    <TrendingUp className="h-3 w-3" />
-                    <span>{executiveMetrics.totalOrders > 0 ? `${executiveMetrics.totalOrders} recorded orders` : '0 orders'}</span>
+                  <div className="mt-2.5 text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">
+                    {executiveMetrics.totalOrders > 0 ? `${executiveMetrics.totalOrders} posted entries` : '0 posted entries'}
                   </div>
                 </div>
 
                 {/* 6. Pending Approvals */}
-                <div className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+                <div className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors flex flex-col justify-between">
                   <div>
-                    <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400">
-                      <span>Pending Approvals</span>
+                    <div className="flex items-center justify-between text-xs font-medium text-slate-500 dark:text-slate-400">
+                      <span>Open Receivables</span>
                       <Clock className="h-3.5 w-3.5 text-amber-600" />
                     </div>
-                    <div className="mt-2 text-lg sm:text-xl font-black font-mono text-amber-600 dark:text-amber-400">
+                    <div className={`mt-2 text-lg sm:text-xl font-bold font-display kpi-num ${executiveMetrics.pendingApprovals > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-white'}`}>
                       {executiveMetrics.pendingApprovals}
                     </div>
                   </div>
-                  <div className="mt-3 flex items-center gap-1 text-[10px] font-bold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded-md w-fit">
-                    <span>{executiveMetrics.pendingApprovals > 0 ? `${executiveMetrics.pendingApprovals} pending dues` : '0 pending'}</span>
+                  <div className="mt-2.5 text-[11px] font-normal text-slate-500 dark:text-slate-400 truncate">
+                    {executiveMetrics.pendingApprovals > 0 ? `${executiveMetrics.pendingApprovals} pending dues` : 'No pending dues'}
                   </div>
                 </div>
               </section>
@@ -2746,16 +2749,16 @@ export default function AgroErpApp() {
                               <div className="font-mono text-[10px] text-slate-400">{j.referenceNo || j.id}</div>
                             </td>
                             <td className="py-2.5 px-3.5 whitespace-nowrap">
-                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
                                 {bizName}
                               </span>
                             </td>
                             <td className="py-2.5 px-3.5 max-w-[240px]">
-                              <div className="font-semibold text-slate-900 dark:text-slate-100 truncate">{catName}</div>
+                              <div className="font-medium text-slate-900 dark:text-slate-100 truncate">{catName}</div>
                               <div className="text-[11px] text-slate-500 truncate">{descText}</div>
                             </td>
                             <td className="py-2.5 px-3.5 text-right whitespace-nowrap">
-                              <span className={`font-mono font-bold text-sm ${isIncome ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                              <span className={`font-display kpi-num font-semibold text-sm ${isIncome ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
                                 {isIncome ? '+' : '-'}{formatBDT(j.amount)}
                               </span>
                             </td>
