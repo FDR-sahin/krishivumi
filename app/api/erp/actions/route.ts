@@ -139,31 +139,13 @@ export async function POST(req: NextRequest) {
       }
 
       case 'createDynamicBusiness': {
-        if (!isSuperAdmin) {
+        if (!isSuperAdmin || tenantDoc || sessionUser.accountScope === 'tenant') {
           return NextResponse.json(
-            { ok: false, error: 'RBAC Denied: Only the Super Admin can create new businesses.' },
+            { ok: false, error: 'RBAC Denied: Only the Platform Owner can add new business units to a client subscription.' },
             { status: 403 }
           );
         }
         const input = payload.input as Record<string, unknown>;
-        const requestedTpl = String(input.templateType || 'custom');
-        if (
-          tenantDoc &&
-          (!Array.isArray(tenantDoc.subscribedModules) ||
-            !tenantDoc.subscribedModules.includes(requestedTpl))
-        ) {
-          return NextResponse.json(
-            {
-              ok: false,
-              error: `Business template "${requestedTpl}" is not enabled on your subscription plan.`,
-            },
-            { status: 403 }
-          );
-        }
-        const modErr = assertTenantWriteAccess(requestedTpl);
-        if (modErr) {
-          return NextResponse.json({ ok: false, error: modErr }, { status: 403 });
-        }
         const id = cleanId('biz');
         const bizDoc = {
           _id: id,

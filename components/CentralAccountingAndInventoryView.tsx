@@ -87,6 +87,7 @@ import MonthFilterBar, {
   formatMonthFilterLabel,
 } from './MonthFilterBar';
 import { getPayrollCycleInfo, getEnterprisePayrollSummary } from '@/lib/payroll-utils';
+import { reconcilePeriodJournalsWithTransport } from '@/lib/finance-utils';
 import UserProfileCardModal, { UserProfileData } from './UserProfileCardModal';
 import SalaryManagementTab from './SalaryManagementTab';
 import GodownAndStockTab from './GodownAndStockTab';
@@ -2040,8 +2041,10 @@ export default function CentralAccountingAndInventoryView({
           return loc;
         };
 
-        const periodJournals = journalEntries.filter(
-          (j) => j.status === 'posted' && matchesMonthFilter(j.date, activeMonthFilter)
+        const periodJournals = reconcilePeriodJournalsWithTransport(
+          journalEntries,
+          transportOps,
+          activeMonthFilter
         );
         const totalPeriodRev = periodJournals
           .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')
@@ -3661,10 +3664,14 @@ export default function CentralAccountingAndInventoryView({
                           key: 'canManageInventory' as const,
                           label: 'Manage Warehouse & Stock (canManageInventory)',
                         },
-                        {
-                          key: 'canCreateBusiness' as const,
-                          label: 'Create Businesses (canCreateBusiness)',
-                        },
+                        ...(!isTenantAccount
+                          ? [
+                              {
+                                key: 'canCreateBusiness' as const,
+                                label: 'Create Businesses (canCreateBusiness)',
+                              },
+                            ]
+                          : []),
                         {
                           key: 'canManageUsers' as const,
                           label: 'Manage Users & Access (canManageUsers)',
@@ -5386,8 +5393,10 @@ export default function CentralAccountingAndInventoryView({
 
       {/* EXECUTIVE REPORT MODAL (Super Manager & Super Admin) */}
       {showExecutiveReportModal && (() => {
-        const periodJournals = journalEntries.filter(
-          (j) => j.status === 'posted' && matchesMonthFilter(j.date, activeMonthFilter)
+        const periodJournals = reconcilePeriodJournalsWithTransport(
+          journalEntries,
+          transportOps,
+          activeMonthFilter
         );
         const execTotalRev = periodJournals
           .filter((j) => j.transactionType === 'sale' || j.transactionType === 'income')

@@ -92,6 +92,7 @@ import {
   subscribeErpOptimisticPatch,
   ErpOptimisticPatch,
 } from '@/lib/erp-service';
+import { reconcilePeriodJournalsWithTransport } from '@/lib/finance-utils';
 import AddBusinessWizardModal from '@/components/AddBusinessWizardModal';
 import SpecializedModulesView from '@/components/SpecializedModulesView';
 import CentralAccountingAndInventoryView from '@/components/CentralAccountingAndInventoryView';
@@ -971,10 +972,14 @@ export default function AgroErpApp() {
     });
   }, [businesses, userRole, assignedBusinessFilter]);
 
-  // Journals filtered by selected 12-Month Period
+  // Journals filtered by selected 12-Month Period (raw posted) and reconciled with Transport Ops
   const monthFilteredJournals = useMemo(() => {
     return journalEntries.filter((j) => matchesMonthFilter(j.date, monthFilter));
   }, [journalEntries, monthFilter]);
+
+  const reconciledPeriodJournals = useMemo(() => {
+    return reconcilePeriodJournalsWithTransport(journalEntries, transportOps, monthFilter);
+  }, [journalEntries, transportOps, monthFilter]);
 
   // Calculate per-business and company-wide KPIs from real database records (for selected month)
   const businessMetricsMap = useMemo(() => {
@@ -983,7 +988,7 @@ export default function AgroErpApp() {
     for (const b of businesses) {
       map[b.id] = { revenue: 0, expense: 0, profit: 0, due: 0 };
     }
-    for (const j of monthFilteredJournals) {
+    for (const j of reconciledPeriodJournals) {
       if (j.status !== 'posted') continue;
       const isRev = j.transactionType === 'sale' || j.transactionType === 'income';
       const isExp =
@@ -998,17 +1003,17 @@ export default function AgroErpApp() {
       }
     }
     return map;
-  }, [businesses, monthFilteredJournals]);
+  }, [businesses, reconciledPeriodJournals]);
 
   const postedJournals = useMemo(() => {
-    return monthFilteredJournals.filter((j) => {
+    return reconciledPeriodJournals.filter((j) => {
       if (j.status !== 'posted') return false;
       if (userRole !== 'super_admin' && assignedBusinessFilter !== 'ALL') {
         return j.businessId === assignedBusinessFilter;
       }
       return true;
     });
-  }, [monthFilteredJournals, userRole, assignedBusinessFilter]);
+  }, [reconciledPeriodJournals, userRole, assignedBusinessFilter]);
 
   const kpiTotals = useMemo(() => {
     const totalRevenue = postedJournals
@@ -1167,8 +1172,11 @@ export default function AgroErpApp() {
   const executiveMetrics = useMemo(() => {
     const rev = kpiTotals.totalRevenue;
     const net = kpiTotals.netProfit;
-    const grossProfit = rev > 0 ? Math.round(rev * 0.42) : 0;
-    const ebitda = net !== 0 ? net : (rev > 0 ? Math.round(rev * 0.28) : 0);
+    const directOpEx = postedJournals
+      .filter((j) => j.transactionType === 'expense' || j.transactionType === 'purchase')
+      .reduce((s, j) => s + j.amount, 0);
+    const grossProfit = rev - directOpEx;
+    const ebitda = net;
     const totalOrdersCount = postedJournals.length;
     const pendingDueCount = postedJournals.filter((j) => (j.dueAmount || 0) > 0).length;
 
@@ -1592,7 +1600,7 @@ export default function AgroErpApp() {
                   })}
               </div>
 
-              {expanded && userRole === 'super_admin' && (
+              {expanded && userRole === 'super_admin' && user.accountScope !== 'tenant' && (
                 <button
                   type="button"
                   onClick={() => {
@@ -2938,7 +2946,7 @@ export default function AgroErpApp() {
                   onChange={(e) => setQuickBizId(e.target.value)}
                   className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5 font-medium"
                 >
-                  {businesses.map((b) => (
+                  {accessibleBusinesses.map((b) => (
                     <option key={b.id} value={b.id}>
                       {bn ? b.nameBn || b.name : b.name} ({b.code})
                     </option>
