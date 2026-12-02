@@ -1739,14 +1739,6 @@ export default function AgroErpApp() {
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC] dark:bg-[#070B14] text-slate-900 dark:text-slate-100 relative">
-      {/* Subtle Agro Landscape Brand Watermark Overlay */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0 opacity-[0.035] dark:opacity-[0.025] bg-no-repeat bg-center bg-cover mix-blend-luminosity"
-        style={{
-          backgroundImage: `url('/images/agro_fields_brand.jpg')`,
-        }}
-        aria-hidden="true"
-      />
 
       {/* Desktop Sidebar */}
       <aside
@@ -2062,12 +2054,6 @@ export default function AgroErpApp() {
           {/* VIEW 1: MAIN EXECUTIVE DASHBOARD */}
           {activeNav === 'dashboard' && (
             <div className="space-y-5 relative">
-              {/* Subtle Atmospheric Agro Watermark (Jolchap) Background */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none fixed inset-0 z-0 opacity-[0.04] dark:opacity-[0.03] bg-cover bg-center bg-no-repeat mix-blend-multiply dark:mix-blend-screen filter saturate-50"
-                style={{ backgroundImage: `url('/images/agro_fields_brand.jpg')` }}
-              />
               {/* Client Tenant Subscription Plan Status Banner */}
               {user.accountScope === 'tenant' && subscription && (
                 <div

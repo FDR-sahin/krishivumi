@@ -3834,8 +3834,8 @@ export default function CentralAccountingAndInventoryView({
                     onChange={(e) => setDepSource(e.target.value as 'capital' | 'income')}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5"
                   >
-                    <option value="capital">মালিকের মূলধন / বিনিয়োগ</option>
-                    <option value="income">অন্যান্য আয় (Income)</option>
+                    <option value="capital">Owner Capital / Starting Funds (Not Profit)</option>
+                    <option value="income">Other Business Income (Counts as Revenue)</option>
                   </select>
                 </div>
               </div>

@@ -7,26 +7,38 @@ import { MonthFilterValue, matchesMonthFilter } from '@/components/MonthFilterBa
  * inflating Operating Revenue or Net Profit.
  */
 export function isCapitalOrOpeningJournal(
-  j: Pick<ErpJournalEntry, 'transactionType' | 'category' | 'referenceNo' | 'creditAccountName'>
+  j: Pick<ErpJournalEntry, 'transactionType' | 'category' | 'referenceNo' | 'creditAccountName'> & {
+    description?: string;
+    counterpartyName?: string;
+  }
 ): boolean {
   const txType = String(j.transactionType || '').toLowerCase();
   if (txType === 'capital' || txType === 'equity') return true;
   const cat = String(j.category || '').toLowerCase();
   const ref = String(j.referenceNo || '').toUpperCase();
   const credit = String(j.creditAccountName || '').toLowerCase();
+  const desc = String(j.description || '').toLowerCase();
+  const party = String(j.counterpartyName || '').toLowerCase();
   if (
     cat.includes('owner capital') ||
     cat.includes('opening balance') ||
     cat.includes('capital deposit') ||
     cat.includes('initial capital') ||
-    cat.includes('sponsor equity')
+    cat.includes('sponsor equity') ||
+    cat.includes('capital') ||
+    cat.includes('equity') ||
+    cat.includes('মূলধন') ||
+    credit.includes('equity') ||
+    credit.includes('capital') ||
+    credit.includes('মূলধন') ||
+    desc.includes('owner capital') ||
+    desc.includes('opening balance') ||
+    party.includes('owner / capital') ||
+    party.includes('owner / sponsor')
   ) {
     return true;
   }
   if (ref.startsWith('OPN-')) return true;
-  if (ref.startsWith('DEP-') && (credit.includes('equity') || credit.includes('capital'))) {
-    return true;
-  }
   return false;
 }
 
@@ -35,7 +47,10 @@ export function isCapitalOrOpeningJournal(
  * owner capital deposits and account opening balances).
  */
 export function isOperatingRevenueJournal(
-  j: Pick<ErpJournalEntry, 'transactionType' | 'category' | 'referenceNo' | 'creditAccountName'>
+  j: Pick<ErpJournalEntry, 'transactionType' | 'category' | 'referenceNo' | 'creditAccountName'> & {
+    description?: string;
+    counterpartyName?: string;
+  }
 ): boolean {
   return (
     (j.transactionType === 'sale' || j.transactionType === 'income') &&

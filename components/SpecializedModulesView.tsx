@@ -838,9 +838,7 @@ export default function SpecializedModulesView({
           backgroundImage: `url(${
             tpl === 'cattle' || tpl === 'goat'
               ? '/images/agro_precision_livestock.jpg'
-              : tpl === 'poultry' || tpl === 'transport'
-              ? '/images/agro_enterprise_hero.jpg'
-              : '/images/agro_dashboard_watermark.webp'
+              : '/images/agro_enterprise_hero.jpg'
           })`,
         }}
       />

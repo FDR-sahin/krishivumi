@@ -2831,8 +2831,8 @@ export default function AccountingAndLedgerTab({
                     onChange={(e) => setDepSource(e.target.value as 'capital' | 'income')}
                     className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2"
                   >
-                    <option value="capital">{bn ? 'মালিকের মূলধন (Owner Capital)' : 'Owner Capital'}</option>
-                    <option value="income">{bn ? 'অন্যান্য আয় (Other Income)' : 'Other Income'}</option>
+                    <option value="capital">{bn ? 'মালিকের মূলধন (লাভ হিসেবে গণ্য হবে না)' : 'Owner Capital (Not Revenue / Profit)'}</option>
+                    <option value="income">{bn ? 'অন্যান্য আয় / বিক্রি (লাভে যোগ হবে)' : 'Other Operating Income (Counts as Revenue)'}</option>
                   </select>
                 </div>
               </div>
