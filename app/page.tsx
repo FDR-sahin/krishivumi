@@ -2804,6 +2804,19 @@ export default function AgroErpApp() {
                             </b>
                           </span>
                         )}
+                        {subscription.subscribedModules.includes('poultry') && (
+                          <span>
+                            Batch Quota:{' '}
+                            <b>
+                              {poultryBatches.length} /{' '}
+                              {subscription.maxBatches && subscription.maxBatches > 0
+                                ? `${subscription.maxBatches} Batches`
+                                : subscription.maxBatches === -1
+                                ? 'Unlimited'
+                                : '2 Batches'}
+                            </b>
+                          </span>
+                        )}
                         <span>
                           Expires: <b className="font-mono">{subscription.expiryDate || 'Active'}</b>
                         </span>
@@ -3536,6 +3549,9 @@ export default function AgroErpApp() {
               currentUserPhoto={user.photoUrl}
               isTenantWorkspace={user.accountScope === 'tenant'}
               maxTrucks={subscription?.maxTrucks}
+              maxBatches={
+                subscription?.maxBatches ?? (user.accountScope === 'tenant' ? 2 : 0)
+              }
               lang={lang}
             />
           )}

@@ -204,6 +204,7 @@ export async function GET() {
         billingCycle: String(t.billingCycle || 'monthly'),
         subscribedModules: Array.isArray(t.subscribedModules) ? t.subscribedModules : ['transport'],
         maxTrucks: Number(t.maxTrucks ?? 0),
+        maxBatches: Number(t.maxBatches ?? (Array.isArray(t.subscribedModules) && t.subscribedModules.includes('poultry') ? 2 : 0)),
         maxUsers: Number(t.maxUsers ?? -1),
         pricePerTruck: Number(t.pricePerTruck ?? 0),
         farmModuleFee: Number(t.farmModuleFee ?? 0),
@@ -292,6 +293,7 @@ export async function POST(req: NextRequest) {
         }
 
         const maxTrucks = subscribedModules.includes('transport') ? Number(payload.maxTrucks ?? 5) : 0;
+        const maxBatches = subscribedModules.includes('poultry') ? Number(payload.maxBatches ?? 2) : 0;
         const maxUsers = Number(payload.maxUsers ?? -1);
         const pricePerTruck = Number(payload.pricePerTruck ?? 500);
         const farmModuleFee = Number(payload.farmModuleFee ?? 0);
@@ -345,6 +347,7 @@ export async function POST(req: NextRequest) {
           billingCycle,
           subscribedModules,
           maxTrucks,
+          maxBatches,
           maxUsers,
           pricePerTruck,
           farmModuleFee,
@@ -453,6 +456,9 @@ export async function POST(req: NextRequest) {
         const maxTrucks = subscribedModules.includes('transport')
           ? Number(payload.maxTrucks ?? existing.maxTrucks ?? 5)
           : 0;
+        const maxBatches = subscribedModules.includes('poultry')
+          ? Number(payload.maxBatches ?? existing.maxBatches ?? 2)
+          : 0;
         const maxUsers = Number(payload.maxUsers ?? existing.maxUsers ?? -1);
         const pricePerTruck = Number(payload.pricePerTruck ?? existing.pricePerTruck ?? 500);
         const farmModuleFee = Number(payload.farmModuleFee ?? existing.farmModuleFee ?? 0);
@@ -480,6 +486,7 @@ export async function POST(req: NextRequest) {
           billingCycle: payload.billingCycle === 'yearly' ? 'yearly' : (payload.billingCycle === 'monthly' ? 'monthly' : existing.billingCycle || 'monthly'),
           subscribedModules,
           maxTrucks,
+          maxBatches,
           maxUsers,
           pricePerTruck,
           farmModuleFee,

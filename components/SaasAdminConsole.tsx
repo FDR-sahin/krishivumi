@@ -123,6 +123,7 @@ export default function SaasAdminConsole() {
   const [fLocation, setFLocation] = useState('');
   const [fModules, setFModules] = useState<BusinessTemplateType[]>(['transport']);
   const [fMaxTrucks, setFMaxTrucks] = useState<number>(5);
+  const [fMaxBatches, setFMaxBatches] = useState<number>(2);
   const [fMaxUsers, setFMaxUsers] = useState<number>(-1);
   const [fPricePerTruck, setFPricePerTruck] = useState<number>(500);
   const [fFarmModuleFee, setFFarmModuleFee] = useState<number>(0);
@@ -141,6 +142,7 @@ export default function SaasAdminConsole() {
   const [eLocation, setELocation] = useState('');
   const [eModules, setEModules] = useState<BusinessTemplateType[]>(['transport']);
   const [eMaxTrucks, setEMaxTrucks] = useState<number>(5);
+  const [eMaxBatches, setEMaxBatches] = useState<number>(2);
   const [eMaxUsers, setEMaxUsers] = useState<number>(-1);
   const [ePricePerTruck, setEPricePerTruck] = useState<number>(500);
   const [eFarmModuleFee, setEFarmModuleFee] = useState<number>(0);
@@ -310,6 +312,7 @@ export default function SaasAdminConsole() {
     setFLocation('');
     setFModules(['transport']);
     setFMaxTrucks(5);
+    setFMaxBatches(2);
     setFMaxUsers(-1);
     setFPricePerTruck(500);
     setFFarmModuleFee(0);
@@ -335,6 +338,7 @@ export default function SaasAdminConsole() {
         location: fLocation.trim() || 'Bangladesh',
         subscribedModules: fModules,
         maxTrucks: fModules.includes('transport') ? fMaxTrucks : 0,
+        maxBatches: fModules.includes('poultry') ? fMaxBatches : 0,
         maxUsers: fMaxUsers,
         pricePerTruck: fPricePerTruck,
         farmModuleFee: hasFarm ? fFarmModuleFee : 0,
@@ -378,6 +382,7 @@ export default function SaasAdminConsole() {
     setELocation(t.location || '');
     setEModules(t.subscribedModules || ['transport']);
     setEMaxTrucks(t.maxTrucks || 5);
+    setEMaxBatches(t.maxBatches ?? 2);
     setEMaxUsers(t.maxUsers ?? -1);
     setEPricePerTruck(t.pricePerTruck ?? 500);
     setEFarmModuleFee(t.farmModuleFee ?? 0);
@@ -402,6 +407,7 @@ export default function SaasAdminConsole() {
         location: eLocation.trim(),
         subscribedModules: eModules,
         maxTrucks: eModules.includes('transport') ? eMaxTrucks : 0,
+        maxBatches: eModules.includes('poultry') ? eMaxBatches : 0,
         maxUsers: eMaxUsers,
         pricePerTruck: ePricePerTruck,
         farmModuleFee: eFarmModuleFee,
@@ -808,7 +814,9 @@ export default function SaasAdminConsole() {
                     t.subscribedModules.includes('fish')) && (
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300 pt-1">
                       {t.subscribedModules.includes('poultry') && (
-                        <span>🐔 Poultry Batches: <b>{t.usage?.poultryCount || 0}</b></span>
+                        <span>
+                          Poultry Batches: <b>{t.usage?.poultryCount || 0} / {t.maxBatches && t.maxBatches > 0 ? t.maxBatches : t.maxBatches === -1 ? 'Unlimited' : 2}</b>
+                        </span>
                       )}
                       {t.subscribedModules.includes('cattle') && (
                         <span>🐄 Cattle: <b>{t.usage?.cattleCount || 0}</b></span>
@@ -1120,6 +1128,19 @@ export default function SaasAdminConsole() {
                       </div>
                     </>
                   )}
+                  {fModules.includes('poultry') && (
+                    <div>
+                      <label className="block mb-1 font-semibold">Poultry Batch Limit (-1 = Unlimited)</label>
+                      <input
+                        type="number"
+                        min={-1}
+                        placeholder="2"
+                        value={fMaxBatches}
+                        onChange={(e) => setFMaxBatches(Number(e.target.value))}
+                        className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-bold"
+                      />
+                    </div>
+                  )}
                   {fModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m)) && (
                     <div>
                       <label className="block mb-1 font-semibold">Farm Modules Fee (৳/mo)</label>
@@ -1340,6 +1361,19 @@ export default function SaasAdminConsole() {
                       />
                     </div>
                   </>
+                )}
+                {eModules.includes('poultry') && (
+                  <div>
+                    <label className="block mb-1 font-semibold">Batch Limit ({editingTenant.usage?.poultryCount || 0} used)</label>
+                    <input
+                      type="number"
+                      min={-1}
+                      placeholder="2"
+                      value={eMaxBatches}
+                      onChange={(e) => setEMaxBatches(Number(e.target.value))}
+                      className="w-full rounded-lg border border-emerald-400 bg-white dark:bg-slate-800 px-2.5 py-1.5 font-mono font-bold"
+                    />
+                  </div>
                 )}
                 {eModules.some((m) => ['poultry', 'cattle', 'goat', 'fish'].includes(m)) && (
                   <div>

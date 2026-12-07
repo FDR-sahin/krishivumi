@@ -620,6 +620,24 @@ export async function POST(req: NextRequest) {
         if (!checkBusinessAccess(bizId)) {
           return NextResponse.json({ ok: false, error: 'RBAC Denied' }, { status: 403 });
         }
+        if (tenantDoc) {
+          const batchLimit =
+            tenantDoc.maxBatches === undefined ? 2 : Number(tenantDoc.maxBatches);
+          if (batchLimit > 0) {
+            const currentBatchCount = await db
+              .collection('poultry_batches')
+              .countDocuments({ ownerId });
+            if (currentBatchCount >= batchLimit) {
+              return NextResponse.json(
+                {
+                  ok: false,
+                  error: `Subscription Batch Limit Reached (${currentBatchCount}/${batchLimit} batches). Please contact RegardsAgro Admin to expand your poultry batch quota.`,
+                },
+                { status: 403 }
+              );
+            }
+          }
+        }
         const id = cleanId('poultry');
         const poultryDoc = {
           ...input,

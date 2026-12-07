@@ -15,6 +15,11 @@ import {
   AlertTriangle,
   Loader2,
   Trash2,
+  Gauge,
+  TrendingUp,
+  DollarSign,
+  X,
+  Eye,
 } from 'lucide-react';
 import {
   ErpBusiness,
@@ -25,6 +30,7 @@ import {
   ErpAuditLog,
   formatBDT,
 } from '@/lib/erp-types';
+import { isOperatingRevenueJournal } from '@/lib/finance-utils';
 import {
   createPoultryBatchRecord,
   updatePoultryBatchDailyRecord,
@@ -55,10 +61,13 @@ interface PoultryManagementModuleProps {
   ownerId: string;
   actorEmail: string;
   onNotify: (msg: string) => void;
+  isTenantWorkspace?: boolean;
+  maxBatches?: number;
   lang?: 'en' | 'bn';
 }
 
 type PoultrySubTab =
+  | 'DASHBOARD'
   | 'A_BATCH'
   | 'B_MORTALITY'
   | 'C_FEED'
@@ -77,13 +86,19 @@ export default function PoultryManagementModule({
   ownerId,
   actorEmail,
   onNotify,
+  isTenantWorkspace = false,
+  maxBatches,
   lang = 'en',
 }: PoultryManagementModuleProps) {
   const bn = false;
   const notify = (msg: string) => {
     triggerGlobalToast(msg, 'success');
   };
-  const [activeSubTab, setActiveSubTab] = useState<PoultrySubTab>('A_BATCH');
+  const [activeSubTab, setActiveSubTab] = useState<PoultrySubTab>('DASHBOARD');
+  const [showTodayIncomeModal, setShowTodayIncomeModal] = useState(false);
+  const [showTodayExpenseModal, setShowTodayExpenseModal] = useState(false);
+  const [showMonthlyRevenueModal, setShowMonthlyRevenueModal] = useState(false);
+  const [showMonthlyExpenseModal, setShowMonthlyExpenseModal] = useState(false);
   const [batchSearchQuery, setBatchSearchQuery] = useState('');
   const [selectedBatchId, setSelectedBatchId] = useState<string>(batches[0]?.id || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -253,6 +268,13 @@ export default function PoultryManagementModule({
 
   const handleCreateBatchA = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isTenantWorkspace && maxBatches && maxBatches > 0 && batches.length >= maxBatches) {
+      triggerGlobalToast(
+        `Batch subscription limit reached (${batches.length}/${maxBatches} batches). Contact RegardsAgro Admin to expand your poultry plan.`,
+        'info'
+      );
+      return;
+    }
     setIsSubmitting(true);
     try {
       await createPoultryBatchRecord(
@@ -792,86 +814,150 @@ export default function PoultryManagementModule({
     ? selectedBatch.totalSalesRevenue - batchTotalExpenses
     : 0;
 
-  return (
-    <div className="space-y-6">
-      {/* =====================================================================
-          BATCH SEARCH & ACTIVE BATCH SELECTOR BAR
-         ===================================================================== */}
-      <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/50 dark:bg-emerald-950/20 p-5 space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-              <Bird className="h-4 w-4" />
-              <span>Poultry Management Module (A to G Complete Lifecycle)</span>
-            </div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              {bn ? 'মুরগির বাচ্চা কেনা থেকে শুরু করে গ্রেডভিত্তিক বিক্রি ও চূড়ান্ত লাভ-ক্ষতি ট্র্যাকিং' : 'Poultry Batch Management: Chick Procurement to Graded Sales & Lifetime P&L'}
-            </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400">
-              {bn ? (
-                <>যেমন ৬ মাস পরেও যদি আপনি <span className="font-mono font-bold">POL-2026-001</span> লিখে সার্চ করেন, এই ব্যাচের সম্পূর্ণ ইতিহাস নিচে দেখতে পাবেন।</>
-              ) : (
-                <>Search by Batch ID anytime (e.g. <span className="font-mono font-bold">POL-2026-001</span>) to access complete mortality, feed, and financial audit logs.</>
-              )}
-            </p>
-          </div>
+  const todayStr = useMemo(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+      d.getDate()
+    ).padStart(2, '0')}`;
+  }, []);
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {!batches.some((b) => b.batchCode === 'POL-2026-001') && (
+  const poultryDashboard = useMemo(() => {
+    const activeJournals = journalEntries.filter((j) => j.status !== 'reversed');
+    const todayIncomeItems = activeJournals.filter(
+      (j) => j.date === todayStr && isOperatingRevenueJournal(j)
+    );
+    const todayExpenseItems = activeJournals.filter(
+      (j) =>
+        j.date === todayStr &&
+        (j.transactionType === 'expense' ||
+          j.transactionType === 'purchase' ||
+          j.transactionType === 'payroll')
+    );
+
+    const todayIncome = todayIncomeItems.reduce((s, j) => s + Number(j.amount || 0), 0);
+    const todayExpenses = todayExpenseItems.reduce((s, j) => s + Number(j.amount || 0), 0);
+
+    const sectorTotals = { chicks: 0, feed: 0, medicine: 0, utilityLabour: 0 };
+    for (const e of todayExpenseItems) {
+      const cat = `${e.category || ''} ${e.description || ''}`.toLowerCase();
+      if (cat.includes('chick') || cat.includes('বাচ্চা')) sectorTotals.chicks += Number(e.amount || 0);
+      else if (cat.includes('feed') || cat.includes('খাবার') || cat.includes('ফিড')) sectorTotals.feed += Number(e.amount || 0);
+      else if (cat.includes('med') || cat.includes('vac') || cat.includes('ওষুধ') || cat.includes('ভ্যাকসিন')) sectorTotals.medicine += Number(e.amount || 0);
+      else sectorTotals.utilityLabour += Number(e.amount || 0);
+    }
+
+    const monthlyRevItems = activeJournals.filter(isOperatingRevenueJournal);
+    const monthlyExpItems = activeJournals.filter(
+      (j) =>
+        j.transactionType === 'expense' ||
+        j.transactionType === 'purchase' ||
+        j.transactionType === 'payroll'
+    );
+    const monthlyRevenue = monthlyRevItems.reduce((s, j) => s + Number(j.amount || 0), 0);
+    const monthlyExpenses = monthlyExpItems.reduce((s, j) => s + Number(j.amount || 0), 0);
+    const monthlyNetProfit = monthlyRevenue - monthlyExpenses;
+
+    const activeBatches = batches.filter((b) => b.status === 'active').length;
+    const liveBirds = batches.reduce(
+      (s, b) => s + Math.max(0, (b.initialQuantity || 0) - (b.mortalityCount || 0) - (b.soldBirdsCount || 0)),
+      0
+    );
+    const totalDead = batches.reduce((s, b) => s + (b.mortalityCount || 0), 0);
+    const totalSick = batches.reduce((s, b) => s + (b.sickBirdsCount || 0), 0);
+    const totalFeedKg = batches.reduce(
+      (s, b) => s + (b.starterFeedKg || 0) + (b.growerFeedKg || 0) + (b.finisherFeedKg || 0),
+      0
+    );
+    const totalSoldBirds = batches.reduce((s, b) => s + (b.soldBirdsCount || 0), 0);
+    const totalSoldKg = batches.reduce((s, b) => s + (b.totalSoldKg || 0), 0);
+
+    return {
+      todayIncomeItems,
+      todayExpenseItems,
+      todayIncome,
+      todayExpenses,
+      sectorTotals,
+      monthlyRevItems,
+      monthlyExpItems,
+      monthlyRevenue,
+      monthlyExpenses,
+      monthlyNetProfit,
+      activeBatches,
+      liveBirds,
+      totalDead,
+      totalSick,
+      totalFeedKg,
+      totalSoldBirds,
+      totalSoldKg,
+      recentJournals: activeJournals.slice(0, 12),
+    };
+  }, [journalEntries, batches, todayStr]);
+
+  return (
+    <div className="space-y-4">
+      {/* =====================================================================
+          CLEAN NAVIGATION TABS & ACTIVE BATCH SELECTOR BAR
+         ===================================================================== */}
+      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-3.5 shadow-2xs space-y-3">
+        <div className="flex flex-wrap items-center gap-1 text-xs font-semibold">
+          {[
+            { id: 'DASHBOARD' as PoultrySubTab, label: 'Dashboard', icon: Gauge },
+            { id: 'A_BATCH' as PoultrySubTab, label: `All Batches (${batches.length})`, icon: Bird },
+            { id: 'B_MORTALITY' as PoultrySubTab, label: 'Mortality & Health', icon: HeartPulse },
+            { id: 'C_FEED' as PoultrySubTab, label: 'Feed & Store', icon: Package },
+            { id: 'D_MEDICINE' as PoultrySubTab, label: 'Medicine & Vaccine', icon: Syringe },
+            { id: 'E_EXPENSES' as PoultrySubTab, label: 'Utilities & Labor', icon: Zap },
+            { id: 'F_SALES' as PoultrySubTab, label: 'Graded Sales', icon: Scale },
+            { id: 'G_REPORT' as PoultrySubTab, label: 'Batch P&L Report', icon: FileSpreadsheet },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = activeSubTab === tab.id;
+            return (
               <button
+                key={tab.id}
                 type="button"
-                disabled={isSubmitting}
-                onClick={handleCreateExamplePol2026}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors shadow-xs cursor-pointer disabled:opacity-60"
+                onClick={() => setActiveSubTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-emerald-700 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
               >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>{bn ? 'লোড করা হচ্ছে...' : 'Loading demo...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>{bn ? 'উদাহরণ ব্যাচ (POL-2026-001) লোড করুন' : 'Load Demo Batch (POL-2026-001)'}</span>
-                  </>
-                )}
+                <Icon className={`h-3.5 w-3.5 ${active ? 'text-white' : 'text-slate-400'}`} />
+                <span>{tab.label}</span>
               </button>
-            )}
+            );
+          })}
+        </div>
+
+        {/* Batch Selector & Search Row */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
             <div className="relative">
-              <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={batchSearchQuery}
                 onChange={(e) => setBatchSearchQuery(e.target.value)}
-                placeholder={bn ? "Batch ID সার্চ করুন (যেমন POL-2026-001)..." : "Search Batch ID (e.g. POL-2026-001)..."}
-                className="pl-9 pr-4 py-2 text-xs rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 w-64 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                placeholder="Search Batch ID or Shed..."
+                className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 w-48 focus:outline-none focus:border-emerald-600"
               />
             </div>
-          </div>
-        </div>
 
-        {/* Modern Dropdown & Quick Batch Selector Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-3 border-t border-emerald-200/70 dark:border-emerald-900/40">
-          <div className="flex flex-wrap items-center gap-2.5 flex-1 min-w-0">
-            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 whitespace-nowrap">
-              <Bird className="h-4 w-4 text-emerald-600" />
-              <span>{bn ? 'সক্রিয় ব্যাচ নির্বাচন (Select Batch):' : 'Select Active Batch:'}</span>
-            </label>
-
-            <div className="relative min-w-[280px] max-w-md flex-1">
+            <div className="relative min-w-[230px] max-w-sm flex-1">
               <select
                 value={selectedBatch?.id || ''}
                 onChange={(e) => setSelectedBatchId(e.target.value)}
-                className="w-full pl-3 pr-8 py-2 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none cursor-pointer"
+                className="w-full pl-3 pr-8 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer"
               >
                 {filteredBatches.length === 0 ? (
-                  <option value="" disabled>{bn ? 'কোনো ব্যাচ পাওয়া যায়নি' : 'No batch found'}</option>
+                  <option value="" disabled>No batch created yet</option>
                 ) : (
                   filteredBatches.map((b) => {
                     const alive = Math.max(0, b.initialQuantity - b.mortalityCount - b.soldBirdsCount);
                     return (
                       <option key={b.id} value={b.id}>
-                        {b.batchCode} · {b.shedNumber} ({b.chickenType}) — {bn ? `জীবিত: ${alive}টি` : `Live: ${alive}`} ({b.status === 'active' ? (bn ? 'চলমান' : 'Active') : b.status})
+                        {b.batchCode} · {b.shedNumber} ({b.chickenType}) — Live: {alive} ({b.status})
                       </option>
                     );
                   })
@@ -879,34 +965,38 @@ export default function PoultryManagementModule({
               </select>
             </div>
 
-            <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-              {bn ? `মোট ${batches.length}টি ব্যাচ` : `Total ${batches.length} Batches`}
-            </span>
+            {!isTenantWorkspace && !batches.some((b) => b.batchCode === 'POL-2026-001') && (
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleCreateExamplePol2026}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-60"
+              >
+                {isSubmitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
+                <span>Load Demo Batch</span>
+              </button>
+            )}
           </div>
 
           {selectedBatch && (
-            <div className="flex items-center gap-2.5 shrink-0">
-              {/* Selected Batch Mini Summary Card */}
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs shadow-2xs">
-                <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400">{selectedBatch.batchCode}</span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span className="text-slate-700 dark:text-slate-300 font-medium">{selectedBatch.shedNumber}</span>
-                <span className="text-slate-300 dark:text-slate-700">•</span>
-                <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-                  {bn ? `জীবিত: ${Math.max(0, selectedBatch.initialQuantity - selectedBatch.mortalityCount - selectedBatch.soldBirdsCount)}টি` : `Live: ${Math.max(0, selectedBatch.initialQuantity - selectedBatch.mortalityCount - selectedBatch.soldBirdsCount)}`}
+            <div className="flex items-center gap-2 shrink-0">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
+                <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{selectedBatch.batchCode}</span>
+                <span className="text-slate-300 dark:text-slate-600">•</span>
+                <span className="text-slate-600 dark:text-slate-300">{selectedBatch.shedNumber}</span>
+                <span className="text-slate-300 dark:text-slate-600">•</span>
+                <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                  Live: {Math.max(0, selectedBatch.initialQuantity - selectedBatch.mortalityCount - selectedBatch.soldBirdsCount)}
                 </span>
               </div>
 
-              {/* Delete Batch Button */}
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => {
                   triggerConfirmDelete({
-                    title: bn ? 'পোল্ট্রি ব্যাচ ডিলিট নিশ্চিতকরণ' : 'Confirm Delete Batch',
-                    message: bn
-                      ? `আপনি কি নিশ্চিতভাবে এই ব্যাচটি ডিলিট করতে চান? এর সাথে যুক্ত সমস্ত তথ্য মুছে যাবে।`
-                      : `Are you sure you want to delete this batch? All records will be removed.`,
+                    title: 'Confirm Delete Batch',
+                    message: 'Are you sure you want to delete this batch? All records will be removed.',
                     itemName: `${selectedBatch.batchCode} (${selectedBatch.shedNumber} - ${selectedBatch.chickenType})`,
                     onConfirm: async () => {
                       setIsSubmitting(true);
@@ -918,10 +1008,10 @@ export default function PoultryManagementModule({
                     },
                   });
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 dark:hover:bg-rose-900/40 transition-colors shadow-2xs cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900/60 hover:bg-rose-100 transition-colors cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                <span>{bn ? 'ব্যাচ মুছুন' : 'Delete'}</span>
+                <span>Delete</span>
               </button>
             </div>
           )}
@@ -929,8 +1019,363 @@ export default function PoultryManagementModule({
       </div>
 
       {/* =====================================================================
-          7-STEP MODULE NAVIGATION TABS (A to G)
+          TAB 0: TRANSPORT-STYLE POULTRY DASHBOARD (10 KPI CARDS + TABLES)
          ===================================================================== */}
+      {activeSubTab === 'DASHBOARD' && (
+        <div className="space-y-4">
+          {/* Top 10 Interactive Poultry KPI Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 text-xs">
+            {/* 1. Today's Total Sales / Income */}
+            <div
+              onClick={() => setShowTodayIncomeModal(true)}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 border-l-2 border-l-emerald-600 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
+                <span>Today&apos;s Income</span>
+                <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-emerald-700 dark:text-emerald-400">
+                +{formatBDT(poultryDashboard.todayIncome)}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>{poultryDashboard.todayIncomeItems.length} income entries</span>
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">Details →</span>
+              </div>
+            </div>
+
+            {/* 2. Today's Total Expenses */}
+            <div
+              onClick={() => setShowTodayExpenseModal(true)}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 border-l-2 border-l-rose-500 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
+                <span>Today&apos;s Expenses</span>
+                <DollarSign className="h-3.5 w-3.5 text-rose-600" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-rose-700 dark:text-rose-400">
+                -{formatBDT(poultryDashboard.todayExpenses)}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>Chicks, feed, med &amp; ops</span>
+                <span className="font-medium text-slate-600 dark:text-slate-300">Details →</span>
+              </div>
+            </div>
+
+            {/* 3. Active Batches */}
+            <div
+              onClick={() => setActiveSubTab('A_BATCH')}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
+                <span>Active Batches</span>
+                <Bird className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {poultryDashboard.activeBatches}
+                {isTenantWorkspace && maxBatches && maxBatches > 0 && (
+                  <span className="text-xs font-normal text-slate-400"> / {maxBatches}</span>
+                )}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>{batches.length} total registered</span>
+                <span className="font-medium text-slate-600 dark:text-slate-300">Manage →</span>
+              </div>
+            </div>
+
+            {/* 4. Live Birds in Sheds */}
+            <div
+              onClick={() => setActiveSubTab('A_BATCH')}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center justify-between">
+                <span>Live Birds</span>
+                <Bird className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {poultryDashboard.liveBirds.toLocaleString()}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>across active sheds</span>
+                <span className="font-medium text-slate-600 dark:text-slate-300">Batches →</span>
+              </div>
+            </div>
+
+            {/* 5. Mortality & Sick Alert */}
+            <div
+              onClick={() => setActiveSubTab('B_MORTALITY')}
+              className={`p-3.5 rounded-xl transition-colors cursor-pointer space-y-1 ${
+                poultryDashboard.totalSick > 0
+                  ? 'border border-rose-300 dark:border-rose-800 border-l-2 border-l-rose-600 bg-rose-50/40 dark:bg-rose-950/20 shadow-2xs'
+                  : 'border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs hover:border-slate-300'
+              }`}
+            >
+              <div className={`text-[11px] font-medium flex items-center justify-between ${
+                poultryDashboard.totalSick > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500 dark:text-slate-400'
+              }`}>
+                <span>Mortality &amp; Health</span>
+                {poultryDashboard.totalSick > 0 ? (
+                  <AlertTriangle className="h-3.5 w-3.5 text-rose-600" />
+                ) : (
+                  <HeartPulse className="h-3.5 w-3.5 text-slate-400" />
+                )}
+              </div>
+              <div className={`text-xl font-bold font-display kpi-num ${
+                poultryDashboard.totalSick > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-900 dark:text-white'
+              }`}>
+                {poultryDashboard.totalDead} Dead
+              </div>
+              <div className="text-[10px] font-medium flex items-center justify-between">
+                <span className={poultryDashboard.totalSick > 0 ? 'text-rose-600' : 'text-slate-500'}>
+                  {poultryDashboard.totalSick > 0 ? `${poultryDashboard.totalSick} birds under care` : 'Flock health normal'}
+                </span>
+                <span className="text-slate-500">Details →</span>
+              </div>
+            </div>
+
+            {/* 6. Total Feed Used */}
+            <div
+              onClick={() => setActiveSubTab('C_FEED')}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
+                <span>Feed Consumed</span>
+                <Package className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {poultryDashboard.totalFeedKg.toLocaleString()} <span className="text-xs font-normal text-slate-400">KG</span>
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>{feedItems.reduce((s, i) => s + i.quantity, 0)} bags in store</span>
+                <span>Feed →</span>
+              </div>
+            </div>
+
+            {/* 7. Total Sold Birds / KG */}
+            <div
+              onClick={() => setActiveSubTab('F_SALES')}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
+                <span>Total Birds Sold</span>
+                <Scale className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {poultryDashboard.totalSoldBirds.toLocaleString()}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>{poultryDashboard.totalSoldKg.toLocaleString()} KG weight sold</span>
+                <span>Sales →</span>
+              </div>
+            </div>
+
+            {/* 8. Monthly Revenue */}
+            <div
+              onClick={() => setShowMonthlyRevenueModal(true)}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
+                <span>Period Revenue</span>
+                <TrendingUp className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {formatBDT(poultryDashboard.monthlyRevenue)}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>{poultryDashboard.monthlyRevItems.length} sales vouchers</span>
+                <span className="font-medium text-emerald-700 dark:text-emerald-400">Breakdown →</span>
+              </div>
+            </div>
+
+            {/* 9. Monthly Expenses */}
+            <div
+              onClick={() => setShowMonthlyExpenseModal(true)}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
+                <span>Period Expenses</span>
+                <DollarSign className="h-3.5 w-3.5 text-slate-400" />
+              </div>
+              <div className="text-xl font-bold font-display kpi-num text-slate-900 dark:text-white">
+                {formatBDT(poultryDashboard.monthlyExpenses)}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>chicks, feed, vet &amp; ops</span>
+                <span className="font-medium text-slate-600 dark:text-slate-300">Breakdown →</span>
+              </div>
+            </div>
+
+            {/* 10. Monthly Net Profit */}
+            <div
+              onClick={() => setActiveSubTab('G_REPORT')}
+              className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs space-y-1 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors"
+            >
+              <div className="text-[11px] text-slate-500 font-medium flex items-center justify-between">
+                <span>Period Net Profit</span>
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              </div>
+              <div
+                className={`text-xl font-bold font-display kpi-num ${
+                  poultryDashboard.monthlyNetProfit >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
+                }`}
+              >
+                {formatBDT(poultryDashboard.monthlyNetProfit)}
+              </div>
+              <div className="text-[10px] text-slate-500 flex items-center justify-between">
+                <span>Net Margin</span>
+                <span className="font-medium text-slate-600 dark:text-slate-300">P&amp;L Report →</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Active Batches Overview Table */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Shed Batches Performance Overview ({batches.length})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Live bird stock, mortality rate, total costs, sales revenue, and batch-level P&amp;L
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveSubTab('A_BATCH')}
+                className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                Batch Setup →
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                  <tr>
+                    <th className="py-2.5 px-3.5">Batch &amp; Shed</th>
+                    <th className="py-2.5 px-3.5">Breed</th>
+                    <th className="py-2.5 px-3.5 text-right">Live Birds</th>
+                    <th className="py-2.5 px-3.5 text-right">Mortality</th>
+                    <th className="py-2.5 px-3.5 text-right">Total Cost</th>
+                    <th className="py-2.5 px-3.5 text-right">Revenue</th>
+                    <th className="py-2.5 px-3.5 text-right">Net P&amp;L</th>
+                    <th className="py-2.5 px-3.5 text-center">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {batches.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-6 text-center text-slate-500 text-xs">
+                        No poultry batches yet. Click &ldquo;+ New Batch&rdquo; above or use &ldquo;Batch Setup&rdquo; to initialize your first shed batch.
+                      </td>
+                    </tr>
+                  ) : (
+                    batches.map((b) => {
+                      const alive = Math.max(0, (b.initialQuantity || 0) - (b.mortalityCount || 0) - (b.soldBirdsCount || 0));
+                      const totalExp =
+                        (b.purchaseCost || 0) +
+                        (b.feedCost || 0) +
+                        (b.medicineCost || 0) +
+                        (b.labourAndUtilityCost || 0) +
+                        (b.otherExpense || 0);
+                      const net = (b.totalSalesRevenue || 0) - totalExp;
+                      const mortPct = b.initialQuantity > 0 ? ((b.mortalityCount / b.initialQuantity) * 100).toFixed(1) : '0.0';
+                      return (
+                        <tr key={b.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3.5">
+                            <div className="font-mono font-semibold text-slate-900 dark:text-white">{b.batchCode}</div>
+                            <div className="text-[11px] text-slate-500">{b.shedNumber}</div>
+                          </td>
+                          <td className="py-2.5 px-3.5 font-medium text-slate-700 dark:text-slate-300">{b.chickenType}</td>
+                          <td className="py-2.5 px-3.5 text-right font-display kpi-num font-semibold text-slate-900 dark:text-white">
+                            {alive.toLocaleString()}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right text-slate-600 dark:text-slate-400">
+                            {b.mortalityCount} ({mortPct}%)
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right font-display kpi-num text-slate-700 dark:text-slate-300">
+                            {formatBDT(totalExp)}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-right font-display kpi-num font-semibold text-slate-900 dark:text-white">
+                            {formatBDT(b.totalSalesRevenue || 0)}
+                          </td>
+                          <td className={`py-2.5 px-3.5 text-right font-display kpi-num font-bold ${net >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                            {formatBDT(net)}
+                          </td>
+                          <td className="py-2.5 px-3.5 text-center">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSelectedBatchId(b.id);
+                                setActiveSubTab('G_REPORT');
+                              }}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                            >
+                              <Eye className="h-3 w-3" />
+                              <span>Inspect</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Recent Poultry Ledger Vouchers */}
+          <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs">
+            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Recent Poultry Sales &amp; Expense Entries ({poultryDashboard.recentJournals.length})
+              </h3>
+              <span className="text-[11px] text-slate-500">Live ledger sync</span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-semibold">
+                  <tr>
+                    <th className="py-2.5 px-3.5">Date &amp; Voucher</th>
+                    <th className="py-2.5 px-3.5">Category</th>
+                    <th className="py-2.5 px-3.5">Description &amp; Party</th>
+                    <th className="py-2.5 px-3.5 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {poultryDashboard.recentJournals.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="py-6 text-center text-slate-500 text-xs">
+                        No transactions logged yet. Click &ldquo;+ Today Sale&rdquo; or &ldquo;+ Today Expense&rdquo; above.
+                      </td>
+                    </tr>
+                  ) : (
+                    poultryDashboard.recentJournals.map((j) => {
+                      const isRev = isOperatingRevenueJournal(j);
+                      return (
+                        <tr key={j.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
+                          <td className="py-2.5 px-3.5 whitespace-nowrap">
+                            <div className="font-medium text-slate-800 dark:text-slate-200">{j.date}</div>
+                            <div className="font-mono text-[10px] text-slate-400">{j.referenceNo}</div>
+                          </td>
+                          <td className="py-2.5 px-3.5 font-medium text-slate-700 dark:text-slate-300">{j.category}</td>
+                          <td className="py-2.5 px-3.5 text-slate-600 dark:text-slate-400 max-w-md truncate">{j.description}</td>
+                          <td className={`py-2.5 px-3.5 text-right font-display kpi-num font-semibold whitespace-nowrap ${isRev ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'}`}>
+                            {isRev ? '+' : '-'}{formatBDT(j.amount)}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =====================================================================
+          7-STEP MODULE NAVIGATION TABS (Shown when inside Step A to G)
+         ===================================================================== */}
+      {activeSubTab !== 'DASHBOARD' && (
       <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
         {[
           {
@@ -1022,6 +1467,7 @@ export default function PoultryManagementModule({
           );
         })}
       </div>
+      )}
 
       {/* =====================================================================
           TAB A: Chick Procurement & Batch Initialization
@@ -1037,6 +1483,11 @@ export default function PoultryManagementModule({
             <p className="text-xs text-slate-500 mt-1 mb-4">
               {bn ? 'নতুন বাচ্চা কিনলে একটি ইউনিক Batch ID তৈরি হবে এবং মোট ক্রয়মূল্য স্বয়ংক্রিয়ভাবে হিসাব হবে।' : 'Creates a unique Batch ID in the double-entry ledger and recalculates initial asset cost.'}
             </p>
+            {isTenantWorkspace && maxBatches && maxBatches > 0 && batches.length >= maxBatches && (
+              <div className="mb-4 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-300 font-medium">
+                Subscription batch quota reached ({batches.length}/{maxBatches} batches). Contact RegardsAgro Admin to add more batch slots.
+              </div>
+            )}
 
             <form onSubmit={handleCreateBatchA} className="space-y-3.5 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -2884,6 +3335,197 @@ export default function PoultryManagementModule({
                   </table>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Breakdown Modals for Poultry Dashboard */}
+      {showTodayIncomeModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowTodayIncomeModal(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Today&apos;s Poultry Income Breakdown ({todayStr})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Total earned today: {formatBDT(poultryDashboard.todayIncome)}
+                </p>
+              </div>
+              <button type="button" onClick={() => setShowTodayIncomeModal(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              {poultryDashboard.todayIncomeItems.length === 0 ? (
+                <div className="py-6 text-center text-slate-500">No income entries recorded today.</div>
+              ) : (
+                poultryDashboard.todayIncomeItems.map((j) => (
+                  <div key={j.id} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">{j.category}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{j.referenceNo} · {j.description}</div>
+                    </div>
+                    <div className="font-display kpi-num font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                      +{formatBDT(j.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showTodayExpenseModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowTodayExpenseModal(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Today&apos;s Poultry Expenses Breakdown ({todayStr})
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Total spent today: {formatBDT(poultryDashboard.todayExpenses)}
+                </p>
+              </div>
+              <button type="button" onClick={() => setShowTodayExpenseModal(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] text-slate-500">Chicks</div>
+                <div className="font-display kpi-num font-bold text-slate-900 dark:text-white mt-0.5">{formatBDT(poultryDashboard.sectorTotals.chicks)}</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] text-slate-500">Feed</div>
+                <div className="font-display kpi-num font-bold text-slate-900 dark:text-white mt-0.5">{formatBDT(poultryDashboard.sectorTotals.feed)}</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] text-slate-500">Medicine &amp; Vet</div>
+                <div className="font-display kpi-num font-bold text-slate-900 dark:text-white mt-0.5">{formatBDT(poultryDashboard.sectorTotals.medicine)}</div>
+              </div>
+              <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800">
+                <div className="text-[10px] text-slate-500">Utility &amp; Labor</div>
+                <div className="font-display kpi-num font-bold text-slate-900 dark:text-white mt-0.5">{formatBDT(poultryDashboard.sectorTotals.utilityLabour)}</div>
+              </div>
+            </div>
+            <div className="space-y-2 text-xs">
+              {poultryDashboard.todayExpenseItems.length === 0 ? (
+                <div className="py-6 text-center text-slate-500">No expense entries recorded today.</div>
+              ) : (
+                poultryDashboard.todayExpenseItems.map((j) => (
+                  <div key={j.id} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">{j.category}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{j.referenceNo} · {j.description}</div>
+                    </div>
+                    <div className="font-display kpi-num font-bold text-rose-700 dark:text-rose-400 shrink-0">
+                      -{formatBDT(j.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showMonthlyRevenueModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowMonthlyRevenueModal(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Period Poultry Revenue Breakdown
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Total Revenue: {formatBDT(poultryDashboard.monthlyRevenue)}
+                </p>
+              </div>
+              <button type="button" onClick={() => setShowMonthlyRevenueModal(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              {poultryDashboard.monthlyRevItems.length === 0 ? (
+                <div className="py-6 text-center text-slate-500">No sales entries in this period.</div>
+              ) : (
+                poultryDashboard.monthlyRevItems.map((j) => (
+                  <div key={j.id} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">{j.category}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{j.date} · {j.referenceNo} · {j.counterpartyName || j.description}</div>
+                    </div>
+                    <div className="font-display kpi-num font-bold text-emerald-700 dark:text-emerald-400 shrink-0">
+                      +{formatBDT(j.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showMonthlyExpenseModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+          onClick={() => setShowMonthlyExpenseModal(false)}
+        >
+          <div
+            className="w-full max-w-xl rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Period Poultry Expenses Breakdown
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  Total Expenses: {formatBDT(poultryDashboard.monthlyExpenses)}
+                </p>
+              </div>
+              <button type="button" onClick={() => setShowMonthlyExpenseModal(false)} className="text-slate-400 hover:text-slate-700 cursor-pointer">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-2 text-xs">
+              {poultryDashboard.monthlyExpItems.length === 0 ? (
+                <div className="py-6 text-center text-slate-500">No expense entries in this period.</div>
+              ) : (
+                poultryDashboard.monthlyExpItems.map((j) => (
+                  <div key={j.id} className="p-2.5 rounded-lg border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-semibold text-slate-900 dark:text-white truncate">{j.category}</div>
+                      <div className="text-[11px] text-slate-500 truncate">{j.date} · {j.referenceNo} · {j.description}</div>
+                    </div>
+                    <div className="font-display kpi-num font-bold text-rose-700 dark:text-rose-400 shrink-0">
+                      -{formatBDT(j.amount)}
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

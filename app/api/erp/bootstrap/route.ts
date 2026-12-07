@@ -192,6 +192,7 @@ export async function GET() {
           billingCycle: String(tenantDoc.billingCycle || 'monthly'),
           subscribedModules: Array.isArray(tenantDoc.subscribedModules) ? tenantDoc.subscribedModules : ['transport'],
           maxTrucks: Number(tenantDoc.maxTrucks ?? 0),
+          maxBatches: Number(tenantDoc.maxBatches ?? (Array.isArray(tenantDoc.subscribedModules) && tenantDoc.subscribedModules.includes('poultry') ? 2 : 0)),
           maxUsers: Number(tenantDoc.maxUsers ?? -1),
           pricePerTruck: Number(tenantDoc.pricePerTruck ?? 0),
           farmModuleFee: Number(tenantDoc.farmModuleFee ?? 0),

@@ -76,6 +76,7 @@ export interface TenantSubscription {
   billingCycle: 'monthly' | 'yearly';
   subscribedModules: BusinessTemplateType[];
   maxTrucks: number; // 0 = N/A (if transport not subscribed), -1 = Unlimited, >0 = strict truck slot limit
+  maxBatches?: number; // 0 = N/A (if poultry not subscribed), -1 = Unlimited, >0 = strict poultry batch limit
   maxUsers: number; // -1 = Unlimited, >0 = strict staff user limit
   pricePerTruck: number;
   farmModuleFee: number;

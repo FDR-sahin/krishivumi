@@ -151,6 +151,7 @@ interface SpecializedModulesViewProps {
   currentUserPhoto?: string;
   isTenantWorkspace?: boolean;
   maxTrucks?: number;
+  maxBatches?: number;
   lang?: 'en' | 'bn';
 }
 
@@ -176,6 +177,7 @@ export default function SpecializedModulesView({
   currentUserPhoto = '',
   isTenantWorkspace = false,
   maxTrucks,
+  maxBatches,
   lang = 'en',
 }: SpecializedModulesViewProps) {
   const tpl = activeBusiness.templateType;
@@ -631,6 +633,13 @@ export default function SpecializedModulesView({
 
   const handleAddPoultryBatch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isTenantWorkspace && maxBatches && maxBatches > 0 && bizBatches.length >= maxBatches) {
+      triggerGlobalToast(
+        `Batch subscription limit reached (${bizBatches.length}/${maxBatches} batches). Contact RegardsAgro Admin to expand your poultry plan.`,
+        'info'
+      );
+      return;
+    }
     setIsSavingBatch(true);
     try {
       await createPoultryBatchRecord(
@@ -642,23 +651,23 @@ export default function SpecializedModulesView({
           shedNumber: pShed,
           supplierName: pSupplier,
           initialQuantity: Number(pInitQty),
-          mortalityCount: 10,
-          sickBirdsCount: 2,
+          mortalityCount: 0,
+          sickBirdsCount: 0,
           soldBirdsCount: 0,
           purchaseCost: Number(pPurchaseCost),
-          starterFeedKg: 600,
-          growerFeedKg: 1200,
-          finisherFeedKg: 900,
+          starterFeedKg: 0,
+          growerFeedKg: 0,
+          finisherFeedKg: 0,
           feedCost: Number(pFeedCost),
           medicineCost: Number(pMedCost),
           labourAndUtilityCost: Number(pLabourCost),
-          otherExpense: 5000,
-          totalSoldKg: Math.round(Number(pInitQty) * 1.6),
-          gradeBreakdown: 'Large: 70% | Medium: 25% | Small: 5%',
-          pricePerKg: 170,
+          otherExpense: 0,
+          totalSoldKg: 0,
+          gradeBreakdown: 'Sales not started yet',
+          pricePerKg: 0,
           totalSalesRevenue: Number(pSalesRev),
           outstandingDue: 0,
-          vaccineScheduleNotes: 'Day 5: ND (Ranikhet), Day 12: Gumboro completed',
+          vaccineScheduleNotes: 'Initial brooding stage',
           status: 'active',
         },
         ownerId,
@@ -866,51 +875,90 @@ export default function SpecializedModulesView({
         />
       ) : (
         <>
-          {/* Top Business Header with Simple Action Buttons */}
-      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1.5">
+          {/* Top Business Header */}
+      <div className={`rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 ${tpl === 'poultry' ? 'p-4 space-y-2.5' : 'p-6 space-y-5'}`}>
+        {tpl === 'poultry' && (
+          <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-2.5">
             <button
               type="button"
               onClick={onBackToDashboard}
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              {bn ? 'মূল ড্যাশবোর্ডে ফিরে যান' : 'Back to Dashboard'}
+              <span>Back to Dashboard</span>
             </button>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 pt-1">
-              {bn && activeBusiness.nameBn ? `${activeBusiness.nameBn} — ${activeBusiness.name}` : activeBusiness.name}
-            </h1>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {bn
-                ? `ঠিকানা: ${activeBusiness.location} · ম্যানেজার: ${activeBusiness.managerName} · ফোন: ${activeBusiness.contactPhone}`
-                : `Location: ${activeBusiness.location} · Manager: ${activeBusiness.managerName} · Phone: ${activeBusiness.contactPhone}`}
-            </p>
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              {activeBusiness.location ? `Location: ${activeBusiness.location}` : ''}
+              {activeBusiness.managerName ? ` · In-Charge: ${activeBusiness.managerName}` : ''}
+            </div>
           </div>
+        )}
 
-          {/* 3 Ultra-Clear Action Buttons for Any User/Client */}
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          {tpl === 'poultry' ? (
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0">
+                <Bird className="h-5 w-5" />
+              </div>
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+                    {activeBusiness.name} — Shed &amp; Batch Management
+                  </h1>
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                    {isTenantWorkspace && maxBatches && maxBatches > 0
+                      ? `${bizBatches.length} / ${maxBatches} Batches Subscribed`
+                      : `${bizBatches.length} Batches`}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Daily sales, expenses, feed consumption, mortality tracking, and batch P&amp;L
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <button
+                type="button"
+                onClick={onBackToDashboard}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition-colors"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                {bn ? 'মূল ড্যাশবোর্ডে ফিরে যান' : 'Back to Dashboard'}
+              </button>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 pt-1">
+                {bn && activeBusiness.nameBn ? `${activeBusiness.nameBn} — ${activeBusiness.name}` : activeBusiness.name}
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {bn
+                  ? `ঠিকানা: ${activeBusiness.location} · ম্যানেজার: ${activeBusiness.managerName} · ফোন: ${activeBusiness.contactPhone}`
+                  : `Location: ${activeBusiness.location} · Manager: ${activeBusiness.managerName} · Phone: ${activeBusiness.contactPhone}`}
+              </p>
+            </div>
+          )}
+
+          {/* Action Buttons */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
                 setQCategory(
                   tpl === 'poultry'
-                    ? (bn ? 'মুরগি ও ডিম বিক্রি' : 'Poultry & Egg Sales')
+                    ? 'Poultry & Egg Sales'
                     : tpl === 'cattle'
-                    ? (bn ? 'দুধ ও গরু বিক্রি' : 'Milk & Cattle Sales')
+                    ? 'Milk & Cattle Sales'
                     : tpl === 'goat'
-                    ? (bn ? 'ছাগল বিক্রি' : 'Goat Sales')
+                    ? 'Goat Sales'
                     : tpl === 'fish'
                     ? 'Fish Sales'
-                    
-                    : (bn ? 'পণ্য বিক্রি (Sales)' : 'Product Sales')
+                    : 'Product Sales'
                 );
                 setShowQuickTxModal('sale');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-700 rounded-lg hover:bg-emerald-800 transition-colors"
             >
-              <Plus className="h-4 w-4" />
-              {bn ? '+ বিক্রি / আয় লিখুন' : '+ Record Sale'}
+              <Plus className="h-3.5 w-3.5" />
+              <span>{tpl === 'poultry' ? '+ Today Sale' : '+ Record Sale'}</span>
             </button>
 
             <button
@@ -918,72 +966,70 @@ export default function SpecializedModulesView({
               onClick={() => {
                 setQCategory(
                   tpl === 'poultry'
-                    ? (bn ? 'মুরগির খাবার ও ওষুধ খরচ' : 'Poultry Feed & Medicine Expense')
+                    ? 'Poultry Feed & Medicine Expense'
                     : tpl === 'cattle'
-                    ? (bn ? 'গরুর খাবার ও ডাক্তার খরচ' : 'Cattle Feed & Vet Expense')
+                    ? 'Cattle Feed & Vet Expense'
                     : tpl === 'goat'
-                    ? (bn ? 'ছাগলের খাবার ও পরিচর্যা খরচ' : 'Goat Feed & Care Expense')
+                    ? 'Goat Feed & Care Expense'
                     : tpl === 'fish'
                     ? 'Fish Feed & Pond Maintenance'
-                    
-                    : (bn ? 'ব্যবসায়িক খরচ (Expense)' : 'Operating Expense')
+                    : 'Operating Expense'
                 );
                 setShowQuickTxModal('expense');
               }}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-white bg-amber-600 rounded-lg hover:bg-amber-700 transition-colors shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
             >
-              <Plus className="h-4 w-4" />
-              {bn ? '+ খরচ লিখুন' : '+ Record Expense'}
+              <Plus className="h-3.5 w-3.5 text-amber-600" />
+              <span>{tpl === 'poultry' ? '+ Today Expense' : '+ Record Expense'}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+              onClick={() => {
+                if (tpl === 'poultry' && isTenantWorkspace && maxBatches && maxBatches > 0 && bizBatches.length >= maxBatches) {
+                  triggerGlobalToast(
+                    `Poultry batch subscription limit reached (${bizBatches.length}/${maxBatches} batches). Contact RegardsAgro Admin to expand your batch quota.`,
+                    'info'
+                  );
+                  return;
+                }
+                setShowAddModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:text-white bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-3.5 w-3.5" />
               {tpl === 'poultry'
-                ? (bn ? '+ নতুন মুরগির ব্যাচ (New Batch)' : '+ New Poultry Batch')
+                ? '+ New Batch'
                 : tpl === 'cattle'
-                ? (bn ? '+ নতুন গরু যুক্ত করুন (Add Cattle)' : '+ Register Cattle')
+                ? '+ Register Cattle'
                 : tpl === 'goat'
-                ? (bn ? '+ নতুন ছাগল যুক্ত করুন (Add Goat)' : '+ Register Goat')
+                ? '+ Register Goat'
                 : tpl === 'fish'
                 ? '+ New Pond Cycle'
-                
-                : (bn ? '+ নতুন এন্ট্রি (New Record)' : '+ New Record')}
+                : '+ New Record'}
             </button>
           </div>
         </div>
 
-        {/* Simple Explainable Guide Strip for this Specific Business */}
-        <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3.5 flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300">
-          <HelpCircle className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-          <div>
-            <span className="font-bold text-slate-900 dark:text-slate-100">
-              {bn ? 'এই পেজে কী করবেন (Operational Guide): ' : 'Operations Guide for this Unit: '}
-            </span>
-            {tpl === 'poultry' &&
-              (bn
-                ? 'এখানে আপনার প্রতিটি শেডের মুরগির ব্যাচ আলাদাভাবে ট্র্যাক করা হয়। নিচের টেবিল থেকে ১ ক্লিকে প্রতিদিনের খাবার (Feed), মারা যাওয়া মুরগি (Mortality), এবং মুরগি বিক্রি আপডেট করতে পারবেন। কোন ব্যাচে কত লাভ বা লস হচ্ছে সিস্টেম নিজে থেকেই হিসাব করে দেখাবে।'
-                : 'Track individual shed batches across day-old chick procurement, daily mortality, feed inventory, vaccines, multi-grade bird sales, and automated batch lifetime P&L.')}
-            {tpl === 'cattle' &&
-              (bn
-                ? 'এখানে প্রতিটি গরুর আলাদা আইডি (যেমন CAT-0001) অনুযায়ী ওজন, প্রতিদিনের দুধ উৎপাদন, টিকা (Vaccine), এবং গরুটির পেছনে মোট কত খরচ ও কত লাভ হয়েছে তা এক নজরে দেখতে ও আপডেট করতে পারবেন।'
-                : 'Monitor individual cattle by unique Tag ID, tracking weight gain, daily morning/evening milk production, veterinary vaccines, and individual lifetime profit.')}
-            {tpl === 'goat' &&
-              (bn
-                ? 'এখানে প্রতিটি ছাগলের আলাদা আইডি (GOAT-0001), বংশতালিকা (বাবা/মা), বাচ্চা (Kids) উৎপাদন, ওজন, এবং ছাগলটির আজীবন লাভ-ক্ষতি হিসাব রাখা হয়।'
-                : 'Manage individual goats by Tag ID, sire/dam pedigree family trees, kid births, health logs, and cumulative profitability.')}
-            {tpl === 'fish' &&
-              'Log pond water surface area, fingerling stocking density, water quality (pH, DO), feed consumption, multi-species harvest sales, and net profit per pond.'}
-            
-            {tpl === 'custom' &&
-              (bn
-                ? 'এটি আপনার তৈরি করা কাস্টম ব্যবসা। উপরের "+ বিক্রি / আয় লিখুন" এবং "+ খরচ লিখুন" বাটনে ক্লিক করে প্রতিদিনের লেনদেন লিখলে নিচে স্বয়ংক্রিয়ভাবে লাভ-ক্ষতি ও খতিয়ান তৈরি হবে।'
-                : 'Custom agro enterprise unit. Click "+ Record Sale" or "+ Record Expense" to log daily transactions and generate real-time ledgers.')}
+        {/* Guide Strip (hidden for compact Poultry workspace) */}
+        {tpl !== 'poultry' && (
+          <div className="rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 p-3.5 flex items-start gap-3 text-xs text-slate-700 dark:text-slate-300">
+            <HelpCircle className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-slate-900 dark:text-slate-100">
+                Operations Guide for this Unit:{' '}
+              </span>
+              {tpl === 'cattle' &&
+                'Monitor individual cattle by unique Tag ID, tracking weight gain, daily morning/evening milk production, veterinary vaccines, and individual lifetime profit.'}
+              {tpl === 'goat' &&
+                'Manage individual goats by Tag ID, sire/dam pedigree family trees, kid births, health logs, and cumulative profitability.'}
+              {tpl === 'fish' &&
+                'Log pond water surface area, fingerling stocking density, water quality (pH, DO), feed consumption, multi-species harvest sales, and net profit per pond.'}
+              {tpl === 'custom' &&
+                'Custom agro enterprise unit. Click "+ Record Sale" or "+ Record Expense" to log daily transactions and generate real-time ledgers.'}
+            </div>
           </div>
-        </div>
+        )}
       </div>
 
       {statusMessage && (
@@ -993,7 +1039,8 @@ export default function SpecializedModulesView({
         </div>
       )}
 
-      {/* 4 Simple Summary Cards for This Business */}
+      {/* 4 Summary Cards (shown for non-poultry modules; Poultry has its own Transport-style 10-card dashboard) */}
+      {tpl !== 'poultry' && (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-2xs">
           <div className="flex items-center justify-between text-xs font-medium text-slate-500">
@@ -1151,8 +1198,10 @@ export default function SpecializedModulesView({
           </div>
         </div>
       </div>
+      )}
 
-      {/* DEDICATED DIVISION TEAM, MANAGER & STAFF PAYROLL ROSTER */}
+      {/* DEDICATED DIVISION TEAM, MANAGER & STAFF PAYROLL ROSTER (hidden on Poultry workspace) */}
+      {tpl !== 'poultry' && (
       <section className="rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-xs space-y-0">
         <div className="border-b border-slate-200 dark:border-slate-800 px-6 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50/70 dark:bg-slate-800/40">
           <div className="flex items-center gap-3">
@@ -1446,6 +1495,7 @@ export default function SpecializedModulesView({
           )}
         </div>
       </section>
+      )}
 
       {/* MODAL 1: HIRE NEW STAFF FOR THIS BUSINESS */}
       {showAddStaffModal && (
@@ -1861,7 +1911,7 @@ export default function SpecializedModulesView({
         </div>
       )}
 
-      {/* A. DEDICATED 7-STEP POULTRY FARMING ERP MODULE (A to G) */}
+      {/* A. DEDICATED POULTRY FARMING ERP MODULE */}
       {tpl === 'poultry' && (
         <PoultryManagementModule
           activeBusiness={activeBusiness}
@@ -1873,6 +1923,8 @@ export default function SpecializedModulesView({
           ownerId={ownerId}
           actorEmail={actorEmail}
           onNotify={notify}
+          isTenantWorkspace={isTenantWorkspace}
+          maxBatches={maxBatches}
           lang={lang}
         />
       )}
